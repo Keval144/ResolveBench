@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "code-review-graph": {
+      "command": "/home/keval144/.local/share/mise/installs/python/3.14.6/bin/python3.14",
+      "args": [
+        "-m",
+        "code_review_graph",
+        "serve"
+      ],
+      "cwd": "/home/keval144/project/resolvebench",
+      "type": "stdio"
+    }
+  }
+}
