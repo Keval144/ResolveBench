@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Stage and optionally publish prebuilt ResolveBench npm packages:
- *   - @resolvebench/<os>-<arch> (6 platform-binary packages)
+ *   - @keeval/resolvebench-<os>-<arch> (6 platform-binary packages)
  *   - resolvebench (tiny ~3.5 kB JS shim with matching optionalDependencies)
  *
  * Usage:
@@ -34,12 +34,12 @@ const distDir = path.resolve(ROOT, argVal("--dist", "dist"));
 const outDir = path.join(distDir, "npm");
 
 const TARGETS = [
-  { pkg: "@resolvebench/linux-x64", dir: "linux-x64", os: "linux", cpu: "x64", goPrefix: "resolvebench_linux_amd64", bin: "resolvebench" },
-  { pkg: "@resolvebench/linux-arm64", dir: "linux-arm64", os: "linux", cpu: "arm64", goPrefix: "resolvebench_linux_arm64", bin: "resolvebench" },
-  { pkg: "@resolvebench/darwin-x64", dir: "darwin-x64", os: "darwin", cpu: "x64", goPrefix: "resolvebench_darwin_amd64", bin: "resolvebench" },
-  { pkg: "@resolvebench/darwin-arm64", dir: "darwin-arm64", os: "darwin", cpu: "arm64", goPrefix: "resolvebench_darwin_arm64", bin: "resolvebench" },
-  { pkg: "@resolvebench/win32-x64", dir: "win32-x64", os: "win32", cpu: "x64", goPrefix: "resolvebench_windows_amd64", bin: "resolvebench.exe" },
-  { pkg: "@resolvebench/win32-arm64", dir: "win32-arm64", os: "win32", cpu: "arm64", goPrefix: "resolvebench_windows_arm64", bin: "resolvebench.exe" },
+  { pkg: "@keeval/resolvebench-linux-x64", dir: "linux-x64", os: "linux", cpu: "x64", goPrefix: "resolvebench_linux_amd64", bin: "resolvebench" },
+  { pkg: "@keeval/resolvebench-linux-arm64", dir: "linux-arm64", os: "linux", cpu: "arm64", goPrefix: "resolvebench_linux_arm64", bin: "resolvebench" },
+  { pkg: "@keeval/resolvebench-darwin-x64", dir: "darwin-x64", os: "darwin", cpu: "x64", goPrefix: "resolvebench_darwin_amd64", bin: "resolvebench" },
+  { pkg: "@keeval/resolvebench-darwin-arm64", dir: "darwin-arm64", os: "darwin", cpu: "arm64", goPrefix: "resolvebench_darwin_arm64", bin: "resolvebench" },
+  { pkg: "@keeval/resolvebench-win32-x64", dir: "win32-x64", os: "win32", cpu: "x64", goPrefix: "resolvebench_windows_amd64", bin: "resolvebench.exe" },
+  { pkg: "@keeval/resolvebench-win32-arm64", dir: "win32-arm64", os: "win32", cpu: "arm64", goPrefix: "resolvebench_windows_arm64", bin: "resolvebench.exe" },
 ];
 
 function findBuiltBinary(target) {

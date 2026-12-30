@@ -43,7 +43,7 @@ spawn(bin, process.argv.slice(2), { stdio: "inherit" }).on("exit", process.exit)
 This is the exact pattern proven at scale by **`esbuild`**, **`turbo`**, **`biome`**, **`oxlint`**, and **`sentry-cli`**:
 
 - **Zero `postinstall` script required!** Works even with `npm install --ignore-scripts` and pnpm v10 defaults.
-- **Tiny download:** npm automatically installs *only* the matching `@resolvebench/<os>-<arch>` package using npm's built-in `os` and `cpu` fields.
+- **Tiny download:** npm automatically installs *only* the matching `@keeval/resolvebench-<os>-<arch>` package using npm's built-in `os` and `cpu` fields.
 - **Instant startup:** Binary is already extracted on disk with executable permissions — no runtime network download, works offline after install.
 - **Full registry integrity:** Every platform binary receives npm checksums, SLSA/OIDC provenance, and mirrors cleanly through corporate Verdaccio/Artifactory proxies!
 
@@ -52,12 +52,12 @@ This is the exact pattern proven at scale by **`esbuild`**, **`turbo`**, **`biom
 | npm Package | `os` | `cpu` | Binary Path | Est. Compressed Size |
 |---|---|---|---|---|
 | `resolvebench` | any | any | `bin/resolvebench.js` (JS shim) | ~4 KB |
-| `@resolvebench/linux-x64` | `["linux"]` | `["x64"]` | `bin/resolvebench` | ~2.5–3.5 MB |
-| `@resolvebench/linux-arm64` | `["linux"]` | `["arm64"]` | `bin/resolvebench` | ~2.3–3.2 MB |
-| `@resolvebench/darwin-x64` | `["darwin"]` | `["x64"]` | `bin/resolvebench` | ~2.6–3.6 MB |
-| `@resolvebench/darwin-arm64` | `["darwin"]` | `["arm64"]` | `bin/resolvebench` | ~2.5–3.4 MB |
-| `@resolvebench/win32-x64` | `["win32"]` | `["x64"]` | `bin/resolvebench.exe` | ~2.6–3.6 MB |
-| `@resolvebench/win32-arm64` | `["win32"]` | `["arm64"]` | `bin/resolvebench.exe` | ~2.4–3.3 MB |
+| `@keeval/resolvebench-linux-x64` | `["linux"]` | `["x64"]` | `bin/resolvebench` | ~2.5–3.5 MB |
+| `@keeval/resolvebench-linux-arm64` | `["linux"]` | `["arm64"]` | `bin/resolvebench` | ~2.3–3.2 MB |
+| `@keeval/resolvebench-darwin-x64` | `["darwin"]` | `["x64"]` | `bin/resolvebench` | ~2.6–3.6 MB |
+| `@keeval/resolvebench-darwin-arm64` | `["darwin"]` | `["arm64"]` | `bin/resolvebench` | ~2.5–3.4 MB |
+| `@keeval/resolvebench-win32-x64` | `["win32"]` | `["x64"]` | `bin/resolvebench.exe` | ~2.6–3.6 MB |
+| `@keeval/resolvebench-win32-arm64` | `["win32"]` | `["arm64"]` | `bin/resolvebench.exe` | ~2.4–3.3 MB |
 
 *(Go binaries built with `CGO_ENABLED=0` and `-ldflags="-s -w"` are ~6–8 MB uncompressed, ~2.5–3.5 MB gzipped on npm — faster to download than most JS packages!)*
 
@@ -102,12 +102,12 @@ This is the exact pattern proven at scale by **`esbuild`**, **`turbo`**, **`biom
     "node": ">=18"
   },
   "optionalDependencies": {
-    "@resolvebench/linux-x64": "3.0.0",
-    "@resolvebench/linux-arm64": "3.0.0",
-    "@resolvebench/darwin-x64": "3.0.0",
-    "@resolvebench/darwin-arm64": "3.0.0",
-    "@resolvebench/win32-x64": "3.0.0",
-    "@resolvebench/win32-arm64": "3.0.0"
+    "@keeval/resolvebench-linux-x64": "3.0.0",
+    "@keeval/resolvebench-linux-arm64": "3.0.0",
+    "@keeval/resolvebench-darwin-x64": "3.0.0",
+    "@keeval/resolvebench-darwin-arm64": "3.0.0",
+    "@keeval/resolvebench-win32-x64": "3.0.0",
+    "@keeval/resolvebench-win32-arm64": "3.0.0"
   },
   "keywords": [
     "dns",
@@ -122,11 +122,11 @@ This is the exact pattern proven at scale by **`esbuild`**, **`turbo`**, **`biom
 }
 ```
 
-### Example Platform Package (`@resolvebench/linux-x64/package.json`)
+### Example Platform Package (`@keeval/resolvebench-linux-x64/package.json`)
 
 ```json
 {
-  "name": "@resolvebench/linux-x64",
+  "name": "@keeval/resolvebench-linux-x64",
   "version": "3.0.0",
   "description": "Prebuilt resolvebench binary for Linux x64",
   "license": "MIT",
@@ -153,12 +153,12 @@ const path = require("path");
 const fs = require("fs");
 
 const PLATFORM_MAP = {
-  "linux-x64": { pkg: "@resolvebench/linux-x64", bin: "resolvebench" },
-  "linux-arm64": { pkg: "@resolvebench/linux-arm64", bin: "resolvebench" },
-  "darwin-x64": { pkg: "@resolvebench/darwin-x64", bin: "resolvebench" },
-  "darwin-arm64": { pkg: "@resolvebench/darwin-arm64", bin: "resolvebench" },
-  "win32-x64": { pkg: "@resolvebench/win32-x64", bin: "resolvebench.exe" },
-  "win32-arm64": { pkg: "@resolvebench/win32-arm64", bin: "resolvebench.exe" },
+  "linux-x64": { pkg: "@keeval/resolvebench-linux-x64", bin: "resolvebench" },
+  "linux-arm64": { pkg: "@keeval/resolvebench-linux-arm64", bin: "resolvebench" },
+  "darwin-x64": { pkg: "@keeval/resolvebench-darwin-x64", bin: "resolvebench" },
+  "darwin-arm64": { pkg: "@keeval/resolvebench-darwin-arm64", bin: "resolvebench" },
+  "win32-x64": { pkg: "@keeval/resolvebench-win32-x64", bin: "resolvebench.exe" },
+  "win32-arm64": { pkg: "@keeval/resolvebench-win32-arm64", bin: "resolvebench.exe" },
 };
 
 function resolveBinary() {
@@ -239,7 +239,7 @@ Trigger everything from a single Git tag (`git tag v3.0.0 && git push --tags`):
    ```
 2. **Build all 6 OS/arch targets** with `CGO_ENABLED=0` for maximum portability (works on Alpine/musl Linux too — zero glibc version mismatch!).
 3. **Publish GitHub Release** with archives (`.tar.gz` / `.zip`), `checksums.txt` (SHA-256), and release notes.
-4. **Stage & Publish npm packages** (all 6 `@resolvebench/*` packages **first**, then wait/publish root `resolvebench` wrapper pointing at the exact same version!).
+4. **Stage & Publish npm packages** (all 6 `@keeval/resolvebench-*` packages **first**, then wait/publish root `resolvebench` wrapper pointing at the exact same version!).
    - Use **npm Trusted Publishing (OIDC)** with `--provenance` so no long-lived `NPM_TOKEN` secret is needed.
    - Pre-release tags (e.g., `v3.1.0-beta.1`) automatically publish with `--tag next`.
 5. **Update Homebrew Tap, Scoop Bucket, and Winget** automatically via GoReleaser integrations (`brews`, `scoops`, `winget`).

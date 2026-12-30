@@ -6,12 +6,12 @@ const path = require("path");
 const fs = require("fs");
 
 const PLATFORM_MAP = {
-  "linux-x64": { pkg: "@resolvebench/linux-x64", bin: "resolvebench" },
-  "linux-arm64": { pkg: "@resolvebench/linux-arm64", bin: "resolvebench" },
-  "darwin-x64": { pkg: "@resolvebench/darwin-x64", bin: "resolvebench" },
-  "darwin-arm64": { pkg: "@resolvebench/darwin-arm64", bin: "resolvebench" },
-  "win32-x64": { pkg: "@resolvebench/win32-x64", bin: "resolvebench.exe" },
-  "win32-arm64": { pkg: "@resolvebench/win32-arm64", bin: "resolvebench.exe" },
+  "linux-x64": { pkg: "@keeval/resolvebench-linux-x64", bin: "resolvebench" },
+  "linux-arm64": { pkg: "@keeval/resolvebench-linux-arm64", bin: "resolvebench" },
+  "darwin-x64": { pkg: "@keeval/resolvebench-darwin-x64", bin: "resolvebench" },
+  "darwin-arm64": { pkg: "@keeval/resolvebench-darwin-arm64", bin: "resolvebench" },
+  "win32-x64": { pkg: "@keeval/resolvebench-win32-x64", bin: "resolvebench.exe" },
+  "win32-arm64": { pkg: "@keeval/resolvebench-win32-arm64", bin: "resolvebench.exe" },
 };
 
 function resolveBinary() {

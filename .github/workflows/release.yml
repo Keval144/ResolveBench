@@ -42,6 +42,13 @@ jobs:
           name: npm-packages
           path: dist/npm/
 
-      - name: Publish to npm (OIDC Trusted Publishing + provenance)
+      - name: Publish to npm (OIDC Trusted Publishing or NPM_TOKEN)
         if: vars.NPM_PUBLISH_ENABLED == 'true'
-        run: node scripts/publish-npm.mjs --version "${GITHUB_REF_NAME#v}" --provenance
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm install -g npm@latest
+          if [[ -n "$NPM_TOKEN" ]]; then
+            echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+          fi
+          node scripts/publish-npm.mjs --version "${GITHUB_REF_NAME#v}" --provenance

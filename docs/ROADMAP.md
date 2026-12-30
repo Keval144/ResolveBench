@@ -36,7 +36,7 @@ ResolveBench already has a clean, minimal Go + Bubble Tea foundation (`main.go`,
 1. **Fix Correctness First (Phase 0):** The composite score formula currently has a Go operator precedence bug (`internal/dns/benchmark.go:126`) that effectively weights consistency at ~91.7% instead of 10%, failed domains pull average latency *down* toward zero, 0%-success providers receive 40/100 free points, and the TUI has a restart race condition.
 2. **Replace `net.Resolver` with a Real DNS Engine (Phase 1):** Move to `github.com/miekg/dns` to measure true wire-level UDP/TCP/DoT/DoH/DoQ queries, separate warm/cold/negative cache performance, record RCODEs & DNSSEC flags, and test *both* primary and secondary IPs. Add headless CLI flags (`--json`, `--csv`, `--no-tui`, `--providers`, `--domains`).
 3. **Elevate TUI/UX & Add Core Diagnostics (Phase 2):** Responsive layout (fixing the 108-col ASCII banner), adaptive light/dark colors, interactive setup screen (select providers/protocols/presets), live per-provider latency bars, sortable results, drill-down views, baseline comparison against the user's current OS DNS, and safe copyable OS setup instructions.
-4. **Fix npm & Multi-Channel Distribution (Phase 3):** Replace `postinstall: "go build -o resolvebench ."` with GoReleaser-built platform binaries shipped via `optionalDependencies` (`@resolvebench/<os>-<arch>`), zero postinstall scripts, Windows `.exe` support, proper signal/exit forwarding, plus Homebrew/Scoop/Winget/AUR.
+4. **Fix npm & Multi-Channel Distribution (Phase 3):** Replace `postinstall: "go build -o resolvebench ."` with GoReleaser-built platform binaries shipped via `optionalDependencies` (`@keeval/resolvebench-<os>-<arch>`), zero postinstall scripts, Windows `.exe` support, proper signal/exit forwarding, plus Homebrew/Scoop/Winget/AUR.
 5. **Optimize Speed End-to-End (Cross-Phase — [SPEED-ROADMAP.md](./SPEED-ROADMAP.md)):** Cut dead-provider stalls from ~66s to <2.5s via circuit breakers, parallelize network probes (25s → <1.5s), reuse/multiplex sockets with `sync.Pool` pre-packed buffers, throttle TUI redraws to 30 FPS, add `flash`/`quick`/`standard`/`deep` profiles, and achieve <10ms native cold starts.
 6. **Advanced Resolver Lab (Phase 4):** Optional CDN routing accuracy verification (connect to resolved A/AAAA IPs and measure TCP/TLS TTFB), DNSSEC validation tests, transparent port-53 hijack detection, filtering transparency, historical drift tracking, and watch/scheduled mode.
 
@@ -254,7 +254,7 @@ Current npm install runs `go build -o resolvebench .` during `postinstall`, whic
    - `windows/amd64`, `windows/arm64`
 2. **Platform `optionalDependencies` pattern** (zero `postinstall` script — same gold-standard pattern as `esbuild`, `turbo`, `biome`, `oxlint`):
    - `resolvebench` (tiny ~5 KB JS shim package)
-   - `@resolvebench/linux-x64`, `@resolvebench/linux-arm64`, `@resolvebench/darwin-x64`, `@resolvebench/darwin-arm64`, `@resolvebench/win32-x64`, `@resolvebench/win32-arm64`
+   - `@keeval/resolvebench-linux-x64`, `@keeval/resolvebench-linux-arm64`, `@keeval/resolvebench-darwin-x64`, `@keeval/resolvebench-darwin-arm64`, `@keeval/resolvebench-win32-x64`, `@keeval/resolvebench-win32-arm64`
    - `npx resolvebench` downloads **only** the single ~2–4 MB binary for the user's OS/CPU and launches immediately in <100ms!
 3. **Hardened `cli.js` launcher** handling `.exe`, `SIGINT`/`SIGTERM` forwarding, spawn `error` events, proper non-zero exit codes, optional `RESOLVEBENCH_BINARY` override, and clear fallback errors.
 4. **Additional Zero-Friction Channels:**
@@ -362,7 +362,7 @@ flowchart LR
 
 ### Phase 3 — Frictionless npm & Multi-Channel Distribution *(3–5 days)*
 - Add GoReleaser v2 config + `.github/workflows/release.yml` with cross-compiled static binaries and checksums.
-- Ship `resolvebench` thin JS shim + `@resolvebench/<os>-<arch>` `optionalDependencies` packages (zero `postinstall` script!).
+- Ship `resolvebench` thin JS shim + `@keeval/resolvebench-<os>-<arch>` `optionalDependencies` packages (zero `postinstall` script!).
 - Fix Windows `.exe`, signal forwarding, exit code propagation, and spawn error handling in `cli.js`.
 - Enable npm OIDC Trusted Publishing + provenance.
 - Publish Homebrew tap, Scoop manifest, Winget submission, and Arch AUR `PKGBUILD`.
@@ -386,7 +386,7 @@ flowchart LR
 | Filtering providers (AdGuard/Quad9/OpenDNS) flagged as "failing" on blocked domains | Keep benchmark domain list clean of ad/malware domains; test blocking only in dedicated opt-in filtering probe. |
 | Cold-cache wildcard queries hit provider rate limits | Keep cold-cache probe small (e.g., 5–10 unique labels/provider), with configurable profile and backoff. |
 | Unverified provider IP/DoH URLs rot over time | Centralize catalog with a periodic CI integration check verifying reachability and documenting official source URLs. |
-| npm scoped package setup complexity (`@resolvebench/*`) | Automate publishing all platform packages + root wrapper in one GoReleaser/GitHub Actions release job; test with `npm pack --dry-run`. |
+| npm scoped package setup complexity (`@keeval/resolvebench-*`) | Automate publishing all platform packages + root wrapper in one GoReleaser/GitHub Actions release job; test with `npm pack --dry-run`. |
 | Windows SmartScreen / macOS Gatekeeper warnings | Document expected OSS binary behavior; consider macOS ad-hoc/Developer ID signing when feasible; publish via Homebrew/Winget/Scoop which mitigate friction. |
 
 ---
