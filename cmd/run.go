@@ -44,12 +44,20 @@ var runCmd = &cobra.Command{
 	Short: "Run a headless DNS benchmark (table, JSON, CSV, or Markdown)",
 	Long: `Run ResolveBench non-interactively for scripts, CI, or quick terminal output.
 
-Examples:
-  resolvebench run
+Note:
+  Read-only command — sends DNS queries (and optional TCP/TLS probes) without
+  changing any OS network settings.
+
+Warning:
+  Avoid --profile deep in strict rate-limited networks; it sends many queries
+  per resolver (use --adaptive or --profile quick for lighter traffic).`,
+	Example: `  resolvebench run
   resolvebench run --profile flash
   resolvebench run --protocol doh --json -o results.json
   resolvebench run --providers cloudflare,google,quad9 --dns "PiHole=192.168.1.50"
-  resolvebench run --md`,
+  resolvebench run --cdn-check --cold --filter-check --md
+  resolvebench run --domains ./sites.txt --score-profile speed --adaptive
+  resolvebench run --all --csv -o dns-report.csv`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		proto, err := parseProtocol(runProtocol)
 		if err != nil {

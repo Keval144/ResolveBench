@@ -63,9 +63,11 @@ type Model struct {
 	errMsg       string
 	cachedHdrKey string
 	cachedHdrVal string
+	opt          optState
 }
 
 func NewModel(version string) Model {
+	initStyles()
 	if version == "" {
 		version = "dev"
 	}
@@ -110,10 +112,6 @@ func NewModel(version string) Model {
 	}
 }
 
-func (m *Model) Init() tea.Cmd {
-	return nil
-}
-
 func tickCmd() tea.Cmd {
 	return tea.Tick(uiTickInterval, func(t time.Time) tea.Msg {
 		return tickMsg(t)
@@ -132,6 +130,44 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.snap = m.tracker.Snapshot(time.Since(m.startedAt))
 			m.spinIdx = (m.spinIdx + 1) % len(spinnerFrames)
 			return m, tickCmd()
+		}
+		if m.screen == models.OptimizeScreen && (m.opt.phase == optScanning || m.opt.phase == optApplying) {
+			m.spinIdx = (m.spinIdx + 1) % len(spinnerFrames)
+			return m, tickCmd()
+		}
+		return m, nil
+
+	case optScanDoneMsg:
+		if msg.runID != m.runID {
+			return m, nil
+		}
+		m.opt.state = msg.state
+		m.opt.diag = msg.diag
+		m.opt.plan = msg.plan
+		m.opt.cursor = 0
+		m.opt.phase = optPlanReady
+		return m, nil
+
+	case optApplyDoneMsg:
+		if msg.runID != m.runID {
+			return m, nil
+		}
+		rep := msg.report
+		m.opt.applyRep = &rep
+		m.opt.phase = optDone
+		return m, nil
+
+	case optRollbackDoneMsg:
+		if msg.runID != m.runID {
+			return m, nil
+		}
+		m.opt.phase = optPlanReady
+		if msg.err != nil {
+			m.opt.statusNote = "Rollback failed: " + msg.err.Error()
+			m.opt.statusErr = true
+		} else {
+			m.opt.statusNote = "✓ " + msg.msg
+			m.opt.statusErr = false
 		}
 		return m, nil
 
@@ -156,11 +192,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.Type {
-	case tea.KeyCtrlC:
+	if msg.Type == tea.KeyCtrlC {
 		m.cancelRun()
 		return m, tea.Quit
-
+	}
+	if m.screen == models.OptimizeScreen {
+		return m.handleOptimizeKey(msg)
+	}
+	switch msg.Type {
 	case tea.KeyEscape:
 		switch m.screen {
 		case models.DetailScreen, models.ApplyGuideModal, models.NetworkScreen:
@@ -265,6 +304,9 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			if m.screen == models.ResultsScreen || m.screen == models.NetworkScreen || m.screen == models.DetailScreen {
 				return m, m.startBenchmark()
 			}
+		case "o":
+			reuseDNS := m.screen == models.ResultsScreen || m.screen == models.DetailScreen || m.screen == models.NetworkScreen || m.screen == models.ApplyGuideModal
+			return m, m.startOptimize(reuseDNS)
 		}
 	}
 	return m, nil
@@ -401,6 +443,8 @@ func (m *Model) View() string {
 		return m.applyGuideView()
 	case models.NetworkScreen:
 		return m.networkView()
+	case models.OptimizeScreen:
+		return m.optimizeView()
 	default:
 		return "unknown screen"
 	}

@@ -8,14 +8,48 @@ import (
 	"resolvebench/internal/dns"
 	"resolvebench/internal/export"
 	"resolvebench/internal/models"
+
+	"github.com/charmbracelet/lipgloss"
 )
+
+// crysknifeCrestLines is the D4 Crysknife Crest (71 cols × 8 rows) with the
+// Eye of Ibad core at runes 34:37 on row 3.
+var crysknifeCrestLines = []string{
+	"⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢤⣤⣤⣀⣀⣀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣤⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣀⣀⣀⣤⣤⡤⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀",
+	"⠀⠀⠀⠀⠀⠀⠀⠀⢠⡄⠀⠀⠀⠀⠀⠀⠀⠈⠉⠙⠛⠻⠿⣿⣿⣶⣶⣤⣄⣀⠀⠀⠀⠀⢀⣿⡀⠀⠀⠀⠀⣀⣠⣤⣶⣶⣿⣿⠿⠿⠛⠋⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀",
+	"⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣀⣀⣀⣀⣀⣀⣀⣀⣠⣤⣤⣤⣤⣄⣈⣉⣛⣻⣿⣿⣿⣶⣤⣠⣼⠛⣧⣄⣤⣶⣿⣿⣿⣟⣛⣉⣁⣠⣤⣤⣤⣤⣄⣀⣀⣀⣀⣀⣀⣀⣀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀",
+	"⠀⠒⠒⠻⠿⠿⢿⣯⣭⣭⣭⣭⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣩⣿⣿⣿⣿⣿⡱⣿⢎⣿⣿⣿⣿⣿⣍⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣉⣭⣭⣭⣭⣽⡿⠿⠿⠟⠒⠒⠀",
+	"⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⢉⣉⣭⣽⣿⣿⣿⠿⠛⠙⢻⣤⡟⠋⠛⠿⣿⣿⣿⣯⣭⣉⡉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀",
+	"⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣠⣤⣴⣶⣿⣿⠿⠿⠛⠋⠉⠀⠀⠀⠀⠈⣿⠁⠀⠀⠀⠀⠉⠙⠛⠿⠿⣿⣿⣶⣶⣤⣄⣀⡀⠀⠀⠀⠀⠀⠀⠀⠘⠃⠀⠀⠀⠀⠀⠀⠀⠀",
+	"⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠚⠛⠛⠉⠉⠉⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠛⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠉⠉⠉⠛⠛⠓⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀",
+	"────────────────────⟨ R E S O L V E  ·  B E N C H ⟩────────────────────",
+}
+
+func renderCrysknifeCrest() string {
+	var b strings.Builder
+	b.Grow(1024)
+	for i, line := range crysknifeCrestLines {
+		style := lipgloss.NewStyle().Foreground(bannerGradient[i])
+		if i == 3 {
+			runes := []rune(line)
+			left := style.Render(string(runes[:34]))
+			eye := lipgloss.NewStyle().Foreground(eyeColor).Render(string(runes[34:37]))
+			right := style.Render(string(runes[37:]))
+			b.WriteString(left + eye + right)
+		} else {
+			b.WriteString(style.Render(line))
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
+}
 
 func (m *Model) header() string {
 	w := m.width
 	if w <= 0 {
 		w = 88
 	}
-	key := fmt.Sprintf("%d|%s|%s|%s|%s", w, m.version, m.protocol, m.profile, m.scoreProfile)
+	key := fmt.Sprintf("%d|%d|%s|%s|%s|%s", w, m.height, m.version, m.protocol, m.profile, m.scoreProfile)
 	if m.cachedHdrKey == key && m.cachedHdrVal != "" {
 		return m.cachedHdrVal
 	}
@@ -27,12 +61,22 @@ func (m *Model) header() string {
 	)
 
 	var out string
-	if w < 62 {
-		out = TitleStyle.Render("◈ RESOLVEBENCH") + " " + DimStyle.Render("v"+m.version) + "\n\n"
-	} else {
+	switch {
+	case w >= 74 && (m.height == 0 || m.height >= 24):
+		var b strings.Builder
+		b.Grow(1280)
+		b.WriteString(renderCrysknifeCrest())
+		pad := max(0, (71-len(meta))/2)
+		b.WriteString(strings.Repeat(" ", pad))
+		b.WriteString(DimStyle.Render(meta))
+		b.WriteString("\n\n")
+		out = b.String()
+	case w < 62:
+		out = lipgloss.NewStyle().Foreground(eyeColor).Render("⟨◆⟩ ") + TitleStyle.Render("RESOLVEBENCH") + " " + DimStyle.Render("v"+m.version) + "\n\n"
+	default:
 		var b strings.Builder
 		b.Grow(256)
-		b.WriteString(TitleStyle.Render("◈ "))
+		b.WriteString(lipgloss.NewStyle().Foreground(eyeColor).Render("⟨◆⟩ "))
 		b.WriteString(WordmarkStyle.Render("RESOLVE"))
 		b.WriteString(TitleStyle.Render("BENCH"))
 		b.WriteString("   ")
@@ -99,7 +143,7 @@ func (m *Model) welcomeView() string {
 
 	b.WriteString("\n")
 	b.WriteString(HighlightStyle.Render("Enter"))
-	b.WriteString(DimStyle.Render(fmt.Sprintf(" start (%d selected)  ·  p protocol  ·  f profile  ·  w weights  ·  q quit", enabledCount)))
+	b.WriteString(DimStyle.Render(fmt.Sprintf(" start (%d selected)  ·  o optimize  ·  p protocol  ·  f profile  ·  w weights  ·  q quit", enabledCount)))
 	return b.String()
 }
 
@@ -261,7 +305,7 @@ func (m *Model) resultsView() string {
 
 	b.WriteString(BorderStyle.Render(m.renderRecommendation()))
 	b.WriteString("\n\n")
-	b.WriteString(DimStyle.Render("↑/↓ select · Enter details · s sort · n network · a apply guide · c config · r/Space rerun · q quit"))
+	b.WriteString(DimStyle.Render("↑/↓ select · Enter details · o optimize · s sort · n network · a apply · c config · r rerun · q quit"))
 	return b.String()
 }
 
@@ -365,7 +409,7 @@ func (m *Model) applyGuideView() string {
 	b.WriteString("\n\n")
 	b.WriteString(BorderStyle.Render(export.OSApplyGuide(m.rec)))
 	b.WriteString("\n\n")
-	b.WriteString(DimStyle.Render("ResolveBench never modifies your OS DNS automatically. · Esc / Enter back · q quit"))
+	b.WriteString(DimStyle.Render("Manual guide (no changes made). Press o to use safe auto-apply + rollback · Esc / Enter back · q quit"))
 	return b.String()
 }
 
@@ -398,6 +442,32 @@ func (m *Model) networkView() string {
 	return b.String()
 }
 
+func gradientBar(filled, width int) string {
+	if width <= 0 {
+		return ""
+	}
+	if filled < 0 {
+		filled = 0
+	}
+	if filled > width {
+		filled = width
+	}
+	var b strings.Builder
+	b.Grow(width * 16)
+	stops := len(barGradient)
+	for i := 0; i < filled; i++ {
+		idx := 0
+		if width > 1 {
+			idx = i * (stops - 1) / (width - 1)
+		}
+		b.WriteString(lipgloss.NewStyle().Foreground(barGradient[idx]).Render("█"))
+	}
+	if filled < width {
+		b.WriteString(DimStyle.Render(strings.Repeat("░", width-filled)))
+	}
+	return b.String()
+}
+
 func progressBar(current, total, width int) string {
 	if total <= 0 {
 		return ""
@@ -406,10 +476,7 @@ func progressBar(current, total, width int) string {
 		current = 0
 	}
 	filled := int(float64(current) / float64(total) * float64(width))
-	if filled > width {
-		filled = width
-	}
-	return TitleStyle.Render(strings.Repeat("█", filled)) + DimStyle.Render(strings.Repeat("░", width-filled))
+	return gradientBar(filled, width)
 }
 
 func inlineBar(val, maxVal float64, width int) string {
@@ -417,13 +484,10 @@ func inlineBar(val, maxVal float64, width int) string {
 		return DimStyle.Render(strings.Repeat("░", width))
 	}
 	filled := int((val / maxVal) * float64(width))
-	if filled > width {
-		filled = width
-	}
 	if filled < 1 {
 		filled = 1
 	}
-	return TitleStyle.Render(strings.Repeat("█", filled)) + DimStyle.Render(strings.Repeat("░", width-filled))
+	return gradientBar(filled, width)
 }
 
 func shortDNSSEC(s models.DNSSECStatus) string {

@@ -16,7 +16,15 @@ var listDNSJSON bool
 var listDNSCmd = &cobra.Command{
 	Use:   "list-dns",
 	Short: "List available DNS providers",
-	Long:  "Display all DNS providers that ResolveBench can benchmark (default and optional variants).",
+	Long: `Display all built-in DNS providers that ResolveBench can benchmark, including
+default suite entries, optional filtering/ECS variants, IPv4 endpoints, and
+DoT/DoH support.
+
+Note:
+  Read-only & offline — makes no network requests.`,
+	Example: `  resolvebench list-dns
+  resolvebench list-dns --json
+  resolvebench list-dns --json | jq '.[].id'`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if listDNSJSON {
 			data, err := json.MarshalIndent(dns.Providers, "", "  ")

@@ -15,6 +15,19 @@ import (
 var doctorCmd = &cobra.Command{
 	Use:   "doctor",
 	Short: "Run quick DNS health diagnostics (OS DNS, stub unwrap, DNSSEC, hijack, cache tiers, DoT/DoH)",
+	Long: `Checks your current effective OS DNS resolver (unwrapping local stubs like
+systemd-resolved), tests DNSSEC validation (AD flag + bogus signature rejection),
+checks for NXDOMAIN hijacking, reads cache tier timing, and verifies whether
+encrypted transports (DoT/853 and DoH/443) are reachable.
+
+Note:
+  Read-only command — never modifies OS settings.
+
+Warning:
+  Sends a few live DNS queries (including sigok/sigfail DNSSEC probes) to your
+  current upstream resolver and Cloudflare. Results may be inconclusive offline
+  or behind strict corporate firewalls.`,
+	Example: `  resolvebench doctor`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 14*time.Second)
 		defer cancel()

@@ -11,6 +11,7 @@ const (
 	NetworkScreen   Screen = "network"
 	DetailScreen    Screen = "detail"
 	ApplyGuideModal Screen = "apply"
+	OptimizeScreen  Screen = "optimize"
 )
 
 type Protocol string
