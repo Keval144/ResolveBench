@@ -38,15 +38,21 @@ jobs:
           CGO_ENABLED: "0"
         run: |
           BIN="resolvebench_ci"
-          if [[ "$RUNNER_OS" == "Windows" ]]; then BIN="resolvebench_ci.exe"; fi
+          DIR="$PWD"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            BIN="resolvebench_ci.exe"
+            DIR="$(pwd -W)"
+          fi
           go build -trimpath -ldflags="-s -w" -o "$BIN" .
-          echo "RB_BIN=$PWD/$BIN" >> "$GITHUB_ENV"
+          echo "RB_BIN=$DIR/$BIN" >> "$GITHUB_ENV"
 
       - name: Verify static Linux binary
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
-          ldd "$RB_BIN" 2>&1 | grep -qiE "not a dynamic executable|statically linked"
+          out="$(ldd "$RB_BIN" 2>&1 || true)"
+          echo "$out"
+          echo "$out" | grep -qiE "not a dynamic executable|statically linked"
 
       - name: CLI shim tests
         run: node --test scripts/test-cli.mjs

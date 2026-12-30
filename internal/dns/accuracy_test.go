@@ -3,6 +3,7 @@ package dns
 import (
 	"context"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
@@ -104,6 +105,10 @@ func TestProbeDNSSEC_validatingAndUnvalidated(t *testing.T) {
 
 func TestProbeNXDOMAINHijack_andCacheTiers(t *testing.T) {
 	cleanAddr, stopClean := startMockUDPServer(t, func(w dns.ResponseWriter, r *dns.Msg) {
+		if len(r.Question) > 0 && strings.HasPrefix(r.Question[0].Name, "rb-cold-") {
+			// Ensure measurable RTT even with coarse Windows timer resolution (~15.6ms).
+			time.Sleep(20 * time.Millisecond)
+		}
 		m := new(dns.Msg)
 		m.SetReply(r)
 		m.Rcode = dns.RcodeNameError

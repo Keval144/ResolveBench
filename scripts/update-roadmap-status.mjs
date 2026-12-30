@@ -22,11 +22,11 @@ function median(arr) {
   return s[Math.floor(s.length / 2)];
 }
 
-function timeCmd(cmd, args, runs = 5) {
+function timeCmd(cmd, args, runs = 5, env = undefined) {
   const samples = [];
   for (let i = 0; i < runs; i++) {
     const t0 = process.hrtime.bigint();
-    execFileSync(cmd, args, { cwd: ROOT, stdio: "ignore" });
+    execFileSync(cmd, args, { cwd: ROOT, stdio: "ignore", env });
     samples.push(Number(process.hrtime.bigint() - t0) / 1e6);
   }
   return median(samples);
@@ -44,7 +44,10 @@ try {
   const rawBytes = fs.statSync(tmpBin).size;
   const gzBytes = zlib.gzipSync(fs.readFileSync(tmpBin)).length;
   const nativeMs = timeCmd(tmpBin, ["list-dns"]);
-  const shimMs = timeCmd(process.execPath, [path.join(ROOT, "cli.js"), "list-dns"], 5);
+  const shimMs = timeCmd(process.execPath, [path.join(ROOT, "cli.js"), "list-dns"], 5, {
+    ...process.env,
+    RESOLVEBENCH_BINARY: tmpBin,
+  });
 
   const listJSON = JSON.parse(run(tmpBin, ["list-dns", "--json"]));
   const defaultCount = listJSON.filter((p) => p.default).length;
