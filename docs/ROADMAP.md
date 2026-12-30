@@ -20,11 +20,11 @@
 ## 1. Executive Summary
 
 <!-- AUTO-STATUS:START -->
-> **Live Status Snapshot** *(auto-updated 2026-12-30 · `v3.1.0` · `e63c16e`)*
+> **Live Status Snapshot** *(auto-updated 2026-12-30 · `v3.1.0` · `d2889c7`)*
 > - **Catalog:** 11 providers (5 default) · 12 clean benchmark domains
-> - **Binary size (`CGO_ENABLED=0 -trimpath -s -w`):** `8.85 MB` raw / `3.68 MB` gz
-> - **Cold start (`list-dns`):** `11.1 ms` native · `82.0 ms` via `node cli.js`
-> - **Tests (`go test -race ./...`):** passing in `2.46s` (offline mock DNS)
+> - **Binary size (`CGO_ENABLED=0 -trimpath -s -w`):** `8.30 MB` raw / `3.41 MB` gz
+> - **Cold start (`list-dns`):** `3.5 ms` native · `26.0 ms` via `node cli.js`
+> - **Tests (`go test -race ./...`):** passing in `20.22s` (offline mock DNS)
 > - **Scoring:** Bounded absolute `[0–100]` formula (dead server = `0.0`, profiles: balanced/speed/reliability)
 > - **Protocols:** UDP/53 · TCP/53 · DoT/853 · DoH/443
 <!-- AUTO-STATUS:END -->
