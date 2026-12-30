@@ -43,7 +43,8 @@ and automatic rollback on failure.
 
 Warnings:
   - Without --apply, this command is strictly read-only (safe dry-run).
-  - With --apply, root/sudo (Linux) or Administrator (Windows) is required.
+  - With --apply on Linux, sudo is requested automatically (no need to prefix
+    the command with sudo); on Windows run in an Administrator terminal.
   - Applying DNS changes via NetworkManager (nmcli) briefly reconnects the active
     interface (1–3s drop). Close critical transfers before running --apply.
   - Active VPN/Tailscale split-DNS can break if overwritten; DNS changes stay
@@ -59,16 +60,21 @@ Warnings:
   resolvebench optimize --quick                # ~3s check (skip bufferbloat load)
   resolvebench optimize --cdn-check --encrypt  # Include CDN edge + DoT/DoH plan
   resolvebench optimize --json                 # Machine-readable report
-  sudo resolvebench optimize --apply           # Linux: apply safe fixes + verify
-  sudo resolvebench optimize --apply --tune-os # Linux: also enable BBR + fq
+  resolvebench optimize --apply                # Linux: prompts for sudo, then applies
+  resolvebench optimize --apply --tune-os      # Linux: also enable BBR + fq
   resolvebench optimize --apply -y             # Windows (Admin): apply without prompt`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if optTUI {
 			m := tui.NewOptimizeModel(Version)
-			p := tea.NewProgram(&m, tea.WithAltScreen())
+			p := tea.NewProgram(m, tea.WithAltScreen())
 			m.Program = p
 			_, err := p.Run()
 			return err
+		}
+		if optApply {
+			if err := ensureLinuxElevation(); err != nil {
+				return err
+			}
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
 		defer cancel()
@@ -137,7 +143,11 @@ Warnings:
 		if !state.IsElevated && (runtime.GOOS == "linux" || runtime.GOOS == "windows") {
 			fmt.Println("\nElevation required to modify OS network settings.")
 			if runtime.GOOS == "linux" {
-				fmt.Println("Re-run with:  sudo resolvebench optimize --apply")
+				if exe, err := os.Executable(); err == nil {
+					fmt.Printf("Re-run with:  sudo %q optimize --apply\n", exe)
+				} else {
+					fmt.Println("Re-run as root:  resolvebench optimize --apply")
+				}
 			} else {
 				fmt.Println("Re-run in an Administrator terminal:  resolvebench optimize --apply")
 			}

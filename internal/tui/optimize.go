@@ -80,7 +80,7 @@ type optState struct {
 	statusErr  bool
 }
 
-func NewOptimizeModel(version string) Model {
+func NewOptimizeModel(version string) *Model {
 	m := NewModel(version)
 	m.screen = models.OptimizeScreen
 	m.opt = optState{
@@ -88,7 +88,7 @@ func NewOptimizeModel(version string) Model {
 		prevScreen: models.WelcomeScreen,
 		progress:   &optProgressState{phase: "Inspecting", detail: "Reading OS network state...", pct: 5},
 	}
-	return m
+	return &m
 }
 
 func (m *Model) Init() tea.Cmd {
@@ -188,7 +188,7 @@ func (m *Model) applyOptimizePlan() tea.Cmd {
 	}
 	if !m.opt.state.IsElevated && (runtime.GOOS == "linux" || runtime.GOOS == "windows") {
 		if runtime.GOOS == "linux" {
-			m.opt.statusNote = "Elevation required — run: sudo resolvebench optimize --apply"
+			m.opt.statusNote = "Elevation required — exit and run: resolvebench optimize --apply"
 		} else {
 			m.opt.statusNote = "Elevation required — re-run in an Administrator terminal"
 		}
@@ -230,7 +230,7 @@ func (m *Model) applyOptimizePlan() tea.Cmd {
 func (m *Model) rollbackLatestSnapshot() tea.Cmd {
 	if !m.opt.state.IsElevated && (runtime.GOOS == "linux" || runtime.GOOS == "windows") {
 		if runtime.GOOS == "linux" {
-			m.opt.statusNote = "Elevation required — run: sudo resolvebench rollback"
+			m.opt.statusNote = "Elevation required — exit and run: resolvebench rollback"
 		} else {
 			m.opt.statusNote = "Elevation required — run `resolvebench rollback` as Administrator"
 		}

@@ -4,14 +4,54 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/user"
 	"path/filepath"
+	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
 
+// sudoInvokerHome returns the invoking user's home when running under sudo so
+// snapshots stay visible to `resolvebench rollback --list` without elevation.
+func sudoInvokerHome() (string, bool) {
+	if runtime.GOOS != "linux" || os.Geteuid() != 0 {
+		return "", false
+	}
+	sudoUser := os.Getenv("SUDO_USER")
+	if sudoUser == "" || sudoUser == "root" {
+		return "", false
+	}
+	u, err := user.Lookup(sudoUser)
+	if err != nil || u.HomeDir == "" {
+		return "", false
+	}
+	return u.HomeDir, true
+}
+
+// chownToSudoUser hands root-created snapshot paths back to the invoking user.
+func chownToSudoUser(path string) {
+	if runtime.GOOS != "linux" || os.Geteuid() != 0 {
+		return
+	}
+	uidStr, gidStr := os.Getenv("SUDO_UID"), os.Getenv("SUDO_GID")
+	if uidStr == "" || gidStr == "" {
+		return
+	}
+	uid, err1 := strconv.Atoi(uidStr)
+	gid, err2 := strconv.Atoi(gidStr)
+	if err1 != nil || err2 != nil {
+		return
+	}
+	_ = os.Chown(path, uid, gid)
+}
+
 // SnapshotDir returns the user-scoped directory where network snapshots are stored.
 func SnapshotDir() (string, error) {
+	if home, ok := sudoInvokerHome(); ok {
+		return filepath.Join(home, ".config", "resolvebench", "snapshots"), nil
+	}
 	base, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
@@ -36,6 +76,7 @@ func SaveSnapshotTo(dir string, snap *StateSnapshot) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
+	chownToSudoUser(dir)
 	if snap.ID == "" {
 		snap.ID = time.Now().UTC().Format("20060102-150405.000")
 	}
@@ -72,6 +113,7 @@ func SaveSnapshotTo(dir string, snap *StateSnapshot) (string, error) {
 		_ = os.Remove(tmpPath)
 		return "", err
 	}
+	chownToSudoUser(finalPath)
 	return finalPath, nil
 }
 

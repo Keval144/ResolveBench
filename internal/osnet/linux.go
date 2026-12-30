@@ -167,7 +167,7 @@ func InspectState(ctx context.Context, runner CmdRunner) StateSnapshot {
 		s.Warnings = append(s.Warnings, "Changes via resolvectl may reset on reconnect if not managed by NetworkManager")
 	}
 	if !s.IsElevated {
-		s.Warnings = append(s.Warnings, "Not running as root — dry-run works now; re-run with sudo to apply changes")
+		s.Warnings = append(s.Warnings, "Not running as root — dry-run works now; --apply requests sudo automatically")
 	}
 	return s
 }

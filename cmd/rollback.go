@@ -22,14 +22,15 @@ auto-tuning).
 
 Warnings:
   - --list is strictly read-only.
-  - Restoring a snapshot requires root/sudo (Linux) or Administrator (Windows).
+  - Restoring a snapshot requests sudo automatically on Linux; on Windows run in
+    an Administrator terminal.
   - Restoring DNS via NetworkManager (nmcli) briefly reconnects the active
     interface (1–3s drop).
   - If you switched Wi-Fi networks or VPNs since the snapshot was taken, inspect
     the snapshot details with --list before restoring.`,
 	Example: `  resolvebench rollback --list                 # List saved snapshots
-  sudo resolvebench rollback                   # Linux: restore latest snapshot
-  sudo resolvebench rollback 20261230-184500   # Linux: restore specific snapshot
+  resolvebench rollback                        # Linux: prompts for sudo, restores latest
+  resolvebench rollback 20261230-184500        # Linux: restore specific snapshot
   resolvebench rollback                        # Windows (Admin): restore latest`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		if rollbackList {
@@ -51,6 +52,10 @@ Warnings:
 					s.ID, s.Timestamp.Local().Format("2006-01-02 15:04:05"), s.Interface, dnsStr, s.MTU)
 			}
 			return nil
+		}
+
+		if err := ensureLinuxElevation(); err != nil {
+			return err
 		}
 
 		target := "latest"
