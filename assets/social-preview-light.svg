@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="ResolveBench Light Social Preview">
+  <defs>
+    <linearGradient id="spl-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="56%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <pattern id="spl-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="9" cy="9" r="0.9" fill="#4f46e5" opacity="0.06"/>
+    </pattern>
+    <linearGradient id="spl-blade" gradientUnits="userSpaceOnUse" x1="-236" y1="0" x2="236" y2="0">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="32%" stop-color="#0284c7"/>
+      <stop offset="52%" stop-color="#0891b2"/>
+      <stop offset="76%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="spl-vert" gradientUnits="userSpaceOnUse" x1="0" y1="-138" x2="0" y2="138">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="50%" stop-color="#0891b2"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="spl-word" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="48%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="spl-bar1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="spl-bar2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#0891b2"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#spl-bg)"/>
+  <rect width="1280" height="640" fill="url(#spl-dots)"/>
+  <g stroke="#059669" stroke-width="1.8" fill="none" opacity="0.45">
+    <path d="M 32,62 L 32,32 L 62,32"/>
+    <path d="M 1218,32 L 1248,32 L 1248,62"/>
+    <path d="M 32,578 L 32,608 L 62,608"/>
+    <path d="M 1218,608 L 1248,608 L 1248,578"/>
+  </g>
+  <line x1="88" y1="194" x2="386" y2="194" stroke="#4f46e5" stroke-width="1" opacity="0.22"/>
+  <line x1="894" y1="194" x2="1192" y2="194" stroke="#059669" stroke-width="1" opacity="0.22"/>
+  <g transform="translate(640,194) scale(0.92)">
+    <circle cx="0" cy="0" r="88" fill="none" stroke="#0284c7" stroke-width="1.35" stroke-dasharray="34 12 10 12" opacity="0.30"/>
+    <circle cx="0" cy="0" r="126" fill="none" stroke="#4f46e5" stroke-width="1.05" stroke-dasharray="22 18 6 18" opacity="0.26"/>
+    <ellipse cx="0" cy="0" rx="172" ry="62" fill="none" stroke="#0891b2" stroke-width="0.9" stroke-dasharray="48 22" opacity="0.25" transform="rotate(-7)"/>
+    <g stroke="#059669" stroke-width="1.5" opacity="0.42">
+      <line x1="0" y1="-98" x2="0" y2="-84"/>
+      <line x1="62" y1="-76" x2="54" y2="-66"/>
+      <line x1="-62" y1="-76" x2="-54" y2="-66"/>
+      <line x1="0" y1="84" x2="0" y2="98"/>
+      <line x1="62" y1="76" x2="54" y2="66"/>
+      <line x1="-62" y1="76" x2="-54" y2="66"/>
+    </g>
+    <path d="M 22,-22 C 62,-68 122,-98 192,-94 C 142,-74 88,-48 38,-10 Z" fill="url(#spl-blade)" opacity="0.94"/>
+    <path d="M 22,22 C 62,68 122,98 192,94 C 142,74 88,48 38,10 Z" fill="url(#spl-blade)" opacity="0.94"/>
+    <path d="M -22,-22 C -62,-68 -122,-98 -192,-94 C -142,-74 -88,-48 -38,-10 Z" fill="url(#spl-blade)" opacity="0.94"/>
+    <path d="M -22,22 C -62,68 -122,98 -192,94 C -142,74 -88,48 -38,10 Z" fill="url(#spl-blade)" opacity="0.94"/>
+    <path d="M 104,-82 C 138,-96 178,-102 214,-98 C 180,-90 144,-82 114,-72 Z" fill="url(#spl-blade)" opacity="0.72"/>
+    <path d="M 104,82 C 138,96 178,102 214,98 C 180,90 144,82 114,72 Z" fill="url(#spl-blade)" opacity="0.72"/>
+    <path d="M -104,-82 C -138,-96 -178,-102 -214,-98 C -180,-90 -144,-82 -114,-72 Z" fill="url(#spl-blade)" opacity="0.72"/>
+    <path d="M -104,82 C -138,96 -178,102 -214,98 C -180,90 -144,82 -114,72 Z" fill="url(#spl-blade)" opacity="0.72"/>
+    <path d="M 22,-16 C 84,-34 156,-26 236,-4 C 176,20 104,32 22,18 Z" fill="url(#spl-blade)"/>
+    <path d="M 52,-6 C 110,-14 166,-9 212,-2 C 166,7 110,11 52,5 Z" fill="#f3f7fb"/>
+    <path d="M 68,-1 L 194,-1" stroke="#059669" stroke-width="1.35" opacity="0.72"/>
+    <path d="M -22,-16 C -84,-34 -156,-26 -236,-4 C -176,20 -104,32 -22,18 Z" fill="url(#spl-blade)"/>
+    <path d="M -52,-6 C -110,-14 -166,-9 -212,-2 C -166,7 -110,11 -52,5 Z" fill="#f3f7fb"/>
+    <path d="M -68,-1 L -194,-1" stroke="#4f46e5" stroke-width="1.35" opacity="0.75"/>
+    <path d="M 0,-138 L 9,-48 L 36,0 L 9,48 L 0,138 L -9,48 L -36,0 L -9,-48 Z" fill="url(#spl-vert)"/>
+    <path d="M 0,-116 L 3,-60 L 0,-52 L -3,-60 Z" fill="#f3f7fb" opacity="0.58"/>
+    <path d="M 0,116 L 3,60 L 0,52 L -3,60 Z" fill="#f3f7fb" opacity="0.58"/>
+    <path d="M 0,-42 L 22,0 L 0,42 L -22,0 Z" fill="#f3f7fb"/>
+    <path d="M 0,-42 L 22,0 L 0,42 L -22,0 Z" fill="none" stroke="#0284c7" stroke-width="1.6"/>
+    <path d="M 0,-22 L 12,0 L 0,22 L -12,0 Z" fill="#059669"/>
+    <path d="M 0,-11 L 5.5,0 L 0,11 L -5.5,0 Z" fill="#d1fae5"/>
+    <path d="M -178,-48 L -172,-42 L -178,-36 L -184,-42 Z" fill="#4f46e5"/>
+    <path d="M 178,48 L 184,42 L 178,36 L 172,42 Z" fill="#059669"/>
+    <path d="M 178,-48 L 184,-42 L 178,-36 L 172,-42 Z" fill="none" stroke="#059669" stroke-width="1.6"/>
+    <path d="M -178,48 L -172,42 L -178,36 L -184,42 Z" fill="none" stroke="#4f46e5" stroke-width="1.6"/>
+    <circle cx="0" cy="-146" r="3" fill="#4f46e5"/>
+    <circle cx="0" cy="146" r="3" fill="#059669"/>
+  </g>
+  <text x="640" y="428" text-anchor="middle" font-family="Cinzel, 'Adwaita Sans', sans-serif" font-size="82" font-weight="600" letter-spacing="13" fill="url(#spl-word)">RESOLVEBENCH</text>
+  <text x="640" y="472" text-anchor="middle" font-family="'Geist', 'Adwaita Sans', sans-serif" font-size="22.5" letter-spacing="1.6" fill="#475569">Cross-platform DNS Benchmark &amp; Resolver Lab</text>
+  <g transform="translate(320,510)">
+    <rect x="0" y="0" width="640" height="5" rx="2.5" fill="#cbd5e1"/>
+    <rect x="0" y="0" width="510" height="5" rx="2.5" fill="url(#spl-bar1)"/>
+    <rect x="0" y="13" width="640" height="5" rx="2.5" fill="#cbd5e1"/>
+    <rect x="0" y="13" width="388" height="5" rx="2.5" fill="url(#spl-bar2)"/>
+    <rect x="0" y="26" width="640" height="5" rx="2.5" fill="#cbd5e1"/>
+    <rect x="0" y="26" width="264" height="5" rx="2.5" fill="#4f46e5" opacity="0.88"/>
+  </g>
+  <text x="640" y="582" text-anchor="middle" font-family="'GeistMono Nerd Font', 'CaskaydiaMono Nerd Font', monospace" font-size="14.5" letter-spacing="2.8" fill="#0284c7">UDP/53  ·  DoT  ·  DoH  ·  DoQ  ·  DNSSEC  ·  p50/p95/p99  ·  HIJACK PROBE  ·  CLI/JSON</text>
+</svg>

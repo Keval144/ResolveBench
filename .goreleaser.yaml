@@ -1,0 +1,67 @@
+version: 2
+project_name: resolvebench
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: resolvebench
+    main: .
+    binary: resolvebench
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X resolvebench/cmd.Version={{.Version}}
+      - -X resolvebench/cmd.Commit={{.ShortCommit}}
+      - -X resolvebench/cmd.Date={{.Date}}
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+# Optional package manager taps (uncomment once tap/bucket repos are created):
+# brews:
+#   - repository:
+#       owner: Keval144
+#       name: homebrew-tap
+#     homepage: https://github.com/Keval144/ResolveBench
+#     description: "Cross-platform DNS benchmark & resolver lab"
+#     license: MIT
+# scoops:
+#   - repository:
+#       owner: Keval144
+#       name: scoop-bucket
+#     homepage: https://github.com/Keval144/ResolveBench
+#     description: "Cross-platform DNS benchmark & resolver lab"
+#     license: MIT

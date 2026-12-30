@@ -2,82 +2,68 @@ package network
 
 import (
 	"context"
+	"errors"
+	"net"
+	"sync/atomic"
 	"testing"
 	"time"
 )
 
-func TestPingTarget_unreachable(t *testing.T) {
-	result := pingTarget("198.51.100.1")
-
-	if result.Reachable {
-		t.Error("expected 198.51.100.1 (TEST-NET) to be unreachable")
-	}
-	if result.Latency != 0 {
-		t.Errorf("expected zero latency for unreachable target, got %v", result.Latency)
-	}
-}
-
-func TestRunLatencyTests(t *testing.T) {
-	results := RunLatencyTests(context.Background(), nil)
-
-	if len(results) == 0 {
-		t.Error("expected at least one network result")
-	}
-
-	for _, r := range results {
-		if r.Target == "" {
-			t.Error("expected non-empty target")
+func TestRunLatencyTestsWithDialer_parallelAndSorted(t *testing.T) {
+	targets := []string{"slow.example", "dead.example", "fast.example"}
+	dial := func(ctx context.Context, network, addr string) (net.Conn, error) {
+		switch addr {
+		case "dead.example:80":
+			return nil, errors.New("refused")
+		case "slow.example:80":
+			time.Sleep(40 * time.Millisecond)
+		case "fast.example:80":
+			time.Sleep(5 * time.Millisecond)
 		}
-	}
-}
-
-func TestRunLatencyTests_progressCallback(t *testing.T) {
-	calls := 0
-	total := 0
-	prog := func(current, total_ int, label string) {
-		calls++
-		total = total_
+		c1, c2 := net.Pipe()
+		_ = c2.Close()
+		return c1, nil
 	}
 
-	RunLatencyTests(context.Background(), prog)
-
-	if calls == 0 {
-		t.Error("expected progress callback to be called")
-	}
-	if total == 0 {
-		t.Error("expected non-zero total from progress callback")
-	}
-}
-
-func TestPingTarget_validLatency(t *testing.T) {
+	var calls atomic.Int64
 	start := time.Now()
-	result := pingTarget("8.8.8.8")
+	results := RunLatencyTestsWithDialer(context.Background(), targets, 500*time.Millisecond, dial, func(current, total int, label string) {
+		calls.Add(1)
+	})
 	elapsed := time.Since(start)
 
-	if elapsed > 30*time.Second {
-		t.Fatal("test took too long, skipping")
+	if calls.Load() != 3 {
+		t.Fatalf("expected 3 progress callbacks, got %d", calls.Load())
 	}
-
-	if result.Target != "8.8.8.8" {
-		t.Errorf("expected target 8.8.8.8, got %s", result.Target)
+	if len(results) != 3 {
+		t.Fatalf("expected 3 results, got %d", len(results))
+	}
+	if results[0].Target != "fast.example" || !results[0].Reachable {
+		t.Fatalf("expected fast.example first, got %+v", results[0])
+	}
+	if results[1].Target != "slow.example" || !results[1].Reachable {
+		t.Fatalf("expected slow.example second, got %+v", results[1])
+	}
+	if results[2].Target != "dead.example" || results[2].Reachable {
+		t.Fatalf("expected dead.example last & unreachable, got %+v", results[2])
+	}
+	if elapsed > 200*time.Millisecond {
+		t.Fatalf("expected parallel execution, took %v", elapsed)
 	}
 }
 
-func TestRunLatencyTests_progressCount(t *testing.T) {
-	targets := []string{"1.1.1.1", "8.8.8.8"}
-	calls := 0
-	prog := func(current, total int, label string) {
-		calls++
-	}
+func TestRunLatencyTestsWithDialer_respectsCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
 
-	for i, target := range targets {
-		pingTarget(target)
-		if prog != nil {
-			prog(i+1, len(targets), target)
+	results := RunLatencyTestsWithDialer(ctx, []string{"1.1.1.1", "8.8.8.8"}, 5*time.Second, func(ctx context.Context, network, addr string) (net.Conn, error) {
+		t.Fatal("dial should not be called for pre-cancelled context")
+		return nil, nil
+	}, nil)
+
+	for _, r := range results {
+		if r.Reachable {
+			t.Fatalf("expected unreachable on cancelled context, got %+v", r)
 		}
-	}
-
-	if calls == 0 {
-		t.Error("expected progress callback to be called")
 	}
 }

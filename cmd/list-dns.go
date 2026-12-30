@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"text/tabwriter"
@@ -10,19 +11,51 @@ import (
 	"github.com/spf13/cobra"
 )
 
+var listDNSJSON bool
+
 var listDNSCmd = &cobra.Command{
 	Use:   "list-dns",
 	Short: "List available DNS providers",
-	Long:  "Display all DNS providers that ResolveBench can benchmark.",
-	Run: func(cmd *cobra.Command, args []string) {
+	Long:  "Display all DNS providers that ResolveBench can benchmark (default and optional variants).",
+	RunE: func(cmd *cobra.Command, args []string) error {
+		if listDNSJSON {
+			data, err := json.MarshalIndent(dns.Providers, "", "  ")
+			if err != nil {
+				return err
+			}
+			fmt.Println(string(data))
+			return nil
+		}
+
 		w := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
-		fmt.Fprintln(w, "Provider\tPrimary DNS\tSecondary DNS\tUse Case")
-		fmt.Fprintln(w, "--------\t-----------\t-------------\t--------")
+		fmt.Fprintln(w, "ID\tProvider\tPrimary\tSecondary\tECS\tDoT/DoH\tDefault\tUse Case")
+		fmt.Fprintln(w, "--\t--------\t-------\t---------\t---\t-------\t-------\t--------")
 		for _, p := range dns.Providers {
-			fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", p.Name, p.PrimaryDNS, p.SecondaryDNS, p.UseCase)
+			enc := ""
+			if p.DoTHost != "" && p.DoHURL != "" {
+				enc = "DoT+DoH"
+			} else if p.DoHURL != "" {
+				enc = "DoH"
+			} else if p.DoTHost != "" {
+				enc = "DoT"
+			} else {
+				enc = "-"
+			}
+			def := "no"
+			if p.Default {
+				def = "yes"
+			}
+			sec := p.SecondaryDNS
+			if sec == "" {
+				sec = "-"
+			}
+			fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
+				p.ID, p.Name, p.PrimaryDNS, sec, p.SupportsECS, enc, def, p.UseCase)
 		}
-		if err := w.Flush(); err != nil {
-			fmt.Fprintf(os.Stderr, "error flushing output: %v\n", err)
-		}
+		return w.Flush()
 	},
+}
+
+func init() {
+	listDNSCmd.Flags().BoolVar(&listDNSJSON, "json", false, "Output provider catalog as JSON")
 }

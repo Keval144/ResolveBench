@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  goreleaser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build & release binaries via GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Stage platform npm packages
+        run: node scripts/publish-npm.mjs --stage-only --version "${GITHUB_REF_NAME#v}"
+
+      - name: Upload staged npm packages artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-packages
+          path: dist/npm/
+
+      - name: Publish to npm (OIDC Trusted Publishing + provenance)
+        if: vars.NPM_PUBLISH_ENABLED == 'true'
+        run: node scripts/publish-npm.mjs --version "${GITHUB_REF_NAME#v}" --provenance

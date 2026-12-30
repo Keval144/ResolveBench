@@ -2,14 +2,15 @@ package dns
 
 import (
 	"context"
-	"net"
 	"sort"
 	"sync"
 	"time"
+
+	"github.com/miekg/dns"
 )
 
 const (
-	resolveTimeout = 3 * time.Second
+	resolveTimeout = 2 * time.Second
 )
 
 type LookupResult struct {
@@ -18,39 +19,36 @@ type LookupResult struct {
 	Error   error
 }
 
+// ResolveDomain performs a direct wire-level UDP/53 A-record lookup using miekg/dns.
 func ResolveDomain(ctx context.Context, domain, dnsServer string) LookupResult {
-	r := &net.Resolver{
-		PreferGo: true,
-		Dial: func(dialCtx context.Context, network, address string) (net.Conn, error) {
-			d := net.Dialer{Timeout: resolveTimeout}
-			return d.DialContext(dialCtx, "udp", dnsServer+":53")
-		},
+	ec := NewEndpointClient(Provider{PrimaryDNS: dnsServer}, dnsServer, "udp", resolveTimeout)
+	defer ec.Close()
+	s := ec.Query(ctx, domain, dns.TypeA, false)
+	if !s.OK {
+		return LookupResult{Latency: s.Latency, OK: false}
 	}
-
-	start := time.Now()
-	_, err := r.LookupHost(ctx, domain)
-	elapsed := time.Since(start)
-
-	if err != nil {
-		return LookupResult{Latency: elapsed, OK: false, Error: err}
-	}
-	return LookupResult{Latency: elapsed, OK: true}
+	return LookupResult{Latency: s.Latency, OK: true}
 }
 
+// BatchResolve performs bounded concurrent lookups without unnecessary locks
+// and skips unattempted slots on context cancellation.
 func BatchResolve(ctx context.Context, domain, dnsServer string, count int, workers int) []LookupResult {
-	results := make([]LookupResult, count)
-	var mu sync.Mutex
+	if count <= 0 {
+		return nil
+	}
+	if workers <= 0 {
+		workers = 1
+	}
+
+	raw := make([]LookupResult, count)
+	attempted := make([]bool, count)
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, workers)
 
 	for i := range count {
-		select {
-		case <-ctx.Done():
-			wg.Wait()
-			return results
-		default:
+		if ctx.Err() != nil {
+			break
 		}
-
 		wg.Add(1)
 		go func(idx int) {
 			defer wg.Done()
@@ -60,14 +58,23 @@ func BatchResolve(ctx context.Context, domain, dnsServer string, count int, work
 				return
 			}
 			defer func() { <-sem }()
-			r := ResolveDomain(ctx, domain, dnsServer)
-			mu.Lock()
-			results[idx] = r
-			mu.Unlock()
+			if ctx.Err() != nil {
+				return
+			}
+			// Each goroutine writes strictly to its own disjoint slot idx (lock-free).
+			raw[idx] = ResolveDomain(ctx, domain, dnsServer)
+			attempted[idx] = true
 		}(i)
 	}
 	wg.Wait()
-	return results
+
+	out := make([]LookupResult, 0, count)
+	for i := range count {
+		if attempted[i] {
+			out = append(out, raw[i])
+		}
+	}
+	return out
 }
 
 type DomainStats struct {
@@ -79,10 +86,15 @@ type DomainStats struct {
 	SuccessRate float64
 }
 
+// ComputeStats calculates success rate and latency stats over successful lookups only.
+// Guarded against empty slices (never returns NaN).
 func ComputeStats(domain string, results []LookupResult) DomainStats {
-	var lats []time.Duration
-	success := 0
+	if len(results) == 0 {
+		return DomainStats{Domain: domain}
+	}
 
+	lats := make([]time.Duration, 0, len(results))
+	success := 0
 	for _, r := range results {
 		if r.OK {
 			lats = append(lats, r.Latency)
@@ -90,8 +102,7 @@ func ComputeStats(domain string, results []LookupResult) DomainStats {
 		}
 	}
 
-	rate := (float64(success) / float64(len(results))) * 100
-
+	rate := (float64(success) / float64(len(results))) * 100.0
 	if len(lats) == 0 {
 		return DomainStats{
 			Domain:      domain,
@@ -99,25 +110,18 @@ func ComputeStats(domain string, results []LookupResult) DomainStats {
 		}
 	}
 
-	sort.Slice(lats, func(i, j int) bool {
-		return lats[i] < lats[j]
-	})
-
+	sort.Slice(lats, func(i, j int) bool { return lats[i] < lats[j] })
 	var totalNs int64
 	for _, l := range lats {
 		totalNs += l.Nanoseconds()
 	}
 
-	avg := time.Duration(totalNs / int64(len(lats)))
-	min := lats[0]
-	max := lats[len(lats)-1]
-
 	return DomainStats{
 		Domain:      domain,
 		Latencies:   lats,
-		AvgLatency:  avg,
-		MinLatency:  min,
-		MaxLatency:  max,
+		AvgLatency:  time.Duration(totalNs / int64(len(lats))),
+		MinLatency:  lats[0],
+		MaxLatency:  lats[len(lats)-1],
 		SuccessRate: rate,
 	}
 }

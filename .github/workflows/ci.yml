@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Unit tests (race detector)
+        run: go test -race -count=1 ./...
+
+      - name: Microbenchmark smoke check
+        if: matrix.os == 'ubuntu-latest'
+        run: go test -run=^$ -bench=. -benchtime=50ms -benchmem ./internal/dns/...
+
+      - name: Build stripped static binary
+        shell: bash
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          BIN="resolvebench_ci"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then BIN="resolvebench_ci.exe"; fi
+          go build -trimpath -ldflags="-s -w" -o "$BIN" .
+          echo "RB_BIN=$PWD/$BIN" >> "$GITHUB_ENV"
+
+      - name: Verify static Linux binary
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          ldd "$RB_BIN" 2>&1 | grep -qiE "not a dynamic executable|statically linked"
+
+      - name: CLI shim tests
+        run: node --test scripts/test-cli.mjs
+
+      - name: Smoke check CLI shim with built binary
+        shell: bash
+        env:
+          RESOLVEBENCH_BINARY: ${{ env.RB_BIN }}
+        run: |
+          node cli.js version
+          node cli.js list-dns --json > /dev/null
+
+      - name: Check npm wrapper package
+        if: matrix.os == 'ubuntu-latest'
+        run: npm pack --dry-run

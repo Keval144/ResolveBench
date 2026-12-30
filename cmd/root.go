@@ -11,15 +11,16 @@ import (
 )
 
 var rootCmd = &cobra.Command{
-	Use:   "resolvebench",
-	Short: "DNS benchmark tool with TUI",
-	Long: `ResolveBench benchmarks different DNS providers to help you find
-the fastest, most reliable DNS resolver for your network.
+	Use:     "resolvebench",
+	Short:   "DNS benchmark & resolver lab with TUI and headless CLI",
+	Version: Version,
+	Long: `ResolveBench benchmarks DNS resolvers across UDP, TCP, DoT, and DoH to find
+the fastest, most reliable DNS for your network.
 
-It tests Cloudflare, Google DNS, Quad9, AdGuard DNS, and OpenDNS
-by resolving popular domains and computing latency, reliability, and consistency scores.`,
+Reports p50/p95/p99 latency, jitter, DNSSEC validation, hijack detection,
+both primary and secondary endpoints, and bounded [0-100] scores.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		m := tui.NewModel()
+		m := tui.NewModel(Version)
 		p := tea.NewProgram(&m, tea.WithAltScreen())
 		m.Program = p
 
@@ -38,5 +39,9 @@ func Execute() {
 }
 
 func init() {
+	rootCmd.Version = Version
 	rootCmd.AddCommand(listDNSCmd)
+	rootCmd.AddCommand(runCmd)
+	rootCmd.AddCommand(doctorCmd)
+	rootCmd.AddCommand(versionCmd)
 }

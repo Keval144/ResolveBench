@@ -2,92 +2,404 @@ package tui
 
 import (
 	"fmt"
-	"resolvebench/internal/dns"
 	"strings"
+	"time"
+
+	"resolvebench/internal/dns"
+	"resolvebench/internal/export"
+	"resolvebench/internal/models"
 )
 
-var resolveBenchArt = TitleStyle.Render(
-	" 888888ba                             dP                    888888ba                             dP       \n" +
-		" 88    `8b                            88                    88    `8b                            88       \n" +
-		"a88aaaa8P' .d8888b. .d8888b. .d8888b. 88 dP   .dP .d8888b. a88aaaa8P' .d8888b. 88d888b. .d8888b. 88d888b. \n" +
-		" 88   `8b. 88ooood8 Y8ooooo. 88'  `88 88 88   d8' 88ooood8  88   `8b. 88ooood8 88'  `88 88'  `\"\" 88'  `88 \n" +
-		" 88     88 88.  ...       88 88.  .88 88 88 .88'  88.  ...  88    .88 88.  ... 88    88 88.  ... 88    88 \n" +
-		" dP     dP `88888P' `88888P' `88888P' dP 8888P'   `88888P'  88888888P `88888P' dP    dP `88888P' dP    dP \n" +
-		"                                                                                                           \n" +
-		"                                                                                                           ",
-)
+func (m *Model) header() string {
+	w := m.width
+	if w <= 0 {
+		w = 88
+	}
+	key := fmt.Sprintf("%d|%s|%s|%s|%s", w, m.version, m.protocol, m.profile, m.scoreProfile)
+	if m.cachedHdrKey == key && m.cachedHdrVal != "" {
+		return m.cachedHdrVal
+	}
+	meta := fmt.Sprintf("v%s · %s · %s · %s",
+		m.version,
+		strings.ToUpper(string(m.protocol)),
+		m.profile,
+		m.scoreProfile,
+	)
 
-func welcomeView() string {
+	var out string
+	if w < 62 {
+		out = TitleStyle.Render("◈ RESOLVEBENCH") + " " + DimStyle.Render("v"+m.version) + "\n\n"
+	} else {
+		var b strings.Builder
+		b.Grow(256)
+		b.WriteString(TitleStyle.Render("◈ "))
+		b.WriteString(WordmarkStyle.Render("RESOLVE"))
+		b.WriteString(TitleStyle.Render("BENCH"))
+		b.WriteString("   ")
+		b.WriteString(DimStyle.Render(meta))
+		b.WriteString("\n")
+		sepLen := min(w-2, 86)
+		b.WriteString(DimStyle.Render(strings.Repeat("─", sepLen)))
+		b.WriteString("\n\n")
+		out = b.String()
+	}
+	m.cachedHdrKey = key
+	m.cachedHdrVal = out
+	return out
+}
+
+func (m *Model) welcomeView() string {
 	var b strings.Builder
-	b.WriteString(resolveBenchArt)
-	b.WriteString("\n")
-	b.WriteString(SubtitleStyle.Render("Benchmark & Compare DNS Providers"))
-	b.WriteString("\n")
-	b.WriteString(DimStyle.Render("Find the fastest, most reliable DNS for your network"))
+	b.Grow(1024)
+	b.WriteString(m.header())
+	b.WriteString(DimStyle.Render("Find the fastest, most reliable DNS resolver for your network"))
 	b.WriteString("\n\n")
 
-	b.WriteString(HighlightStyle.Render("DNS Providers to test:"))
+	spec := dns.ResolveProfileSpec(m.profile)
+	domCount := min(len(dns.BenchDomains), spec.MaxDomains)
+	b.WriteString(fmt.Sprintf("  %s %s    %s %s    %s %s    %s %d domains\n\n",
+		DimStyle.Render("Protocol [p]:"), HighlightStyle.Render(strings.ToUpper(string(m.protocol))),
+		DimStyle.Render("Profile [f]:"), HighlightStyle.Render(string(m.profile)),
+		DimStyle.Render("Weights [w]:"), HighlightStyle.Render(string(m.scoreProfile)),
+		DimStyle.Render("Suite:"), domCount,
+	))
+
+	b.WriteString(TableHeader.Render("Select DNS Providers (↑/↓ move · Space toggle):"))
 	b.WriteString("\n")
-	for _, p := range dns.Providers {
-		b.WriteString("  ")
-		b.WriteString(SuccessStyle.Render("▸"))
-		b.WriteString(" ")
-		b.WriteString(fmt.Sprintf("%-12s", p.Name))
-		b.WriteString(" ")
-		b.WriteString(DimStyle.Render("(" + p.UseCase + ")"))
+
+	enabledCount := 0
+	for i, c := range m.choices {
+		if c.enabled {
+			enabledCount++
+		}
+		cursor := "  "
+		if i == m.cursor {
+			cursor = HighlightStyle.Render("▸ ")
+		}
+		check := DimStyle.Render("[ ]")
+		if c.enabled {
+			check = SuccessStyle.Render("[✓]")
+		}
+		supported := dns.SupportsProtocol(c.provider, m.protocol)
+		name := fmt.Sprintf("%-15s", c.provider.Name)
+		addr := fmt.Sprintf("%-15s", c.provider.PrimaryDNS)
+		tag := c.provider.UseCase
+		if !supported {
+			tag = "n/a on " + strings.ToUpper(string(m.protocol))
+		}
+		line := fmt.Sprintf("%s%s %s %s %s", cursor, check, name, addr, DimStyle.Render(tag))
+		if !supported {
+			line = fmt.Sprintf("%s%s %s %s %s", cursor, DimStyle.Render("[-]"), DimStyle.Render(name), DimStyle.Render(addr), WarnStyle.Render(tag))
+		} else if i == m.cursor {
+			line = fmt.Sprintf("%s%s %s %s %s", cursor, check, SelectedRow.Render(name), addr, DimStyle.Render(tag))
+		}
+		b.WriteString(line)
 		b.WriteString("\n")
 	}
 
 	b.WriteString("\n")
-	b.WriteString(DimStyle.Render("Benchmarking 10 domains across 5 providers"))
-	b.WriteString("\n\n")
-	b.WriteString(HighlightStyle.Render("Press Enter"))
-	b.WriteString(DimStyle.Render("  to start  ·  q / Esc to quit"))
-
+	b.WriteString(HighlightStyle.Render("Enter"))
+	b.WriteString(DimStyle.Render(fmt.Sprintf(" start (%d selected)  ·  p protocol  ·  f profile  ·  w weights  ·  q quit", enabledCount)))
 	return b.String()
 }
 
 func (m *Model) runningView() string {
 	var b strings.Builder
-	b.WriteString(resolveBenchArt)
-	b.WriteString("\n")
+	b.Grow(1024)
+	b.WriteString(m.header())
 
-	totalDNS := len(dns.Providers) * len(dns.BenchDomains)
-	currentDNS := m.progress
-	if currentDNS > totalDNS {
-		currentDNS = totalDNS
+	spin := TitleStyle.Render(spinnerFrames[m.spinIdx])
+	phase := m.snap.Phase
+	if phase == "" {
+		phase = "Running"
 	}
+	b.WriteString(fmt.Sprintf("%s %s   %s\n\n",
+		spin,
+		TableHeader.Render(phase),
+		DimStyle.Render(fmt.Sprintf("elapsed %s", m.snap.Elapsed.Round(100*time.Millisecond))),
+	))
 
-	if currentDNS < totalDNS {
-		b.WriteString(fmt.Sprintf("Benchmarking Domains: %d/%d\n", currentDNS, totalDNS))
-	} else {
-		b.WriteString(SuccessStyle.Render(fmt.Sprintf("Benchmarking Domains: %d/%d", totalDNS, totalDNS)))
-		b.WriteString(fmt.Sprintf("  Network Latency: %d/%d\n",
-			m.progress-totalDNS,
-			m.progressMax-totalDNS,
-		))
+	barW := 38
+	if m.width > 0 && m.width < 60 {
+		barW = 20
 	}
-
-	b.WriteString("\n")
 	b.WriteString("  ")
-	b.WriteString(progressBar(m.progress, m.progressMax, 30))
-	b.WriteString("  ")
-	b.WriteString(DimStyle.Render(fmt.Sprintf("%d/%d", m.progress, m.progressMax)))
-	b.WriteString("\n")
+	b.WriteString(progressBar(m.snap.Current, m.snap.Total, barW))
+	pct := 0
+	if m.snap.Total > 0 {
+		pct = min(100, int(float64(m.snap.Current)/float64(m.snap.Total)*100))
+	}
+	b.WriteString(fmt.Sprintf("  %3d%%  %s\n", pct, DimStyle.Render(fmt.Sprintf("(%d/%d)", m.snap.Current, m.snap.Total))))
 
-	if m.progressLbl != "" {
+	if m.snap.Label != "" {
 		b.WriteString("  ")
-		b.WriteString(DimStyle.Render(m.progressLbl))
+		b.WriteString(DimStyle.Render(m.snap.Label))
+		b.WriteString("\n")
+	}
+	b.WriteString(fmt.Sprintf("\n  %s %d   %s %d   %s %d",
+		DimStyle.Render("Sent:"), m.snap.QueriesSent,
+		SuccessStyle.Render("OK:"), m.snap.QueriesOK,
+		WarnStyle.Render("Fail:"), m.snap.QueriesFail,
+	))
+	if m.snap.CircuitOpens > 0 {
+		b.WriteString(fmt.Sprintf("   %s %d fast-failed", WarnStyle.Render("Skipped:"), m.snap.CircuitOpens))
+	}
+	b.WriteString("\n")
+
+	if len(m.snap.LiveLeaders) > 0 {
+		b.WriteString("\n")
+		b.WriteString(TableHeader.Render("Live Provisional Ranking"))
+		b.WriteString("\n")
+		b.WriteString(DimStyle.Render(strings.Repeat("─", 62)))
+		b.WriteString("\n")
+		limit := min(len(m.snap.LiveLeaders), 6)
+		for i := 0; i < limit; i++ {
+			r := m.snap.LiveLeaders[i]
+			bar := inlineBar(r.Score, 100, 14)
+			b.WriteString(fmt.Sprintf("  %d. %-16s %8s  %s  %5.1f\n",
+				i+1,
+				truncStr(r.Name, 16),
+				export.FormatDur(r.P50Latency),
+				bar,
+				r.Score,
+			))
+		}
+	}
+
+	b.WriteString("\n")
+	b.WriteString(DimStyle.Render("q / Esc cancel"))
+	return b.String()
+}
+
+func (m *Model) resultsView() string {
+	var b strings.Builder
+	b.Grow(2048)
+	b.WriteString(m.header())
+
+	sysP50 := time.Duration(0)
+	for _, r := range m.results {
+		if r.IsSystem && r.P50Latency > 0 {
+			sysP50 = r.P50Latency
+			break
+		}
+	}
+
+	b.WriteString(fmt.Sprintf("%s  %s\n\n",
+		SubtitleStyle.Render("DNS Benchmark Results"),
+		DimStyle.Render(fmt.Sprintf("sorted by %s · %s", m.sortKey, m.lastDur.Round(10*time.Millisecond))),
+	))
+
+	compact := m.width > 0 && m.width < 92
+	if compact {
+		b.WriteString(TableHeader.Render(fmt.Sprintf("  %-2s %-14s %9s %9s %5s %5s", "#", "Provider", "p50", "p95", "OK%", "Score")))
+		b.WriteString("\n")
+		b.WriteString(DimStyle.Render(strings.Repeat("─", 54)))
+		b.WriteString("\n")
+	} else {
+		b.WriteString(TableHeader.Render(fmt.Sprintf("  %-2s %-16s %-15s %9s %9s %9s %5s %-9s %-10s %5s",
+			"#", "Provider", "Endpoint", "p50", "p95", "Jitter", "OK%", "DNSSEC", "Perf", "Score")))
+		b.WriteString("\n")
+		b.WriteString(DimStyle.Render(strings.Repeat("─", 98)))
 		b.WriteString("\n")
 	}
 
+	for i, r := range m.results {
+		prefix := "  "
+		if i == m.resultCursor {
+			prefix = HighlightStyle.Render("▸ ")
+		}
+		var line string
+		if compact {
+			line = fmt.Sprintf("%-2s %-14s %9s %9s %4.0f%% %5.1f",
+				fmt.Sprintf("%d.", i+1),
+				truncStr(r.Name, 14),
+				export.FormatDur(r.P50Latency),
+				export.FormatDur(r.P95Latency),
+				r.OverallRate,
+				r.Score,
+			)
+		} else {
+			dnssecLbl := shortDNSSEC(r.DNSSEC)
+			bar := inlineBar(r.Score, 100, 10)
+			line = fmt.Sprintf("%-2s %-16s %-15s %9s %9s %9s %4.0f%% %-9s %s %5.1f",
+				fmt.Sprintf("%d.", i+1),
+				truncStr(r.Name, 16),
+				truncStr(r.TestedTarget, 15),
+				export.FormatDur(r.P50Latency),
+				export.FormatDur(r.P95Latency),
+				export.FormatDur(r.JitterIQR),
+				r.OverallRate,
+				dnssecLbl,
+				bar,
+				r.Score,
+			)
+		}
+
+		styled := line
+		switch {
+		case r.CircuitOpened || r.OverallRate == 0:
+			styled = ErrorStyle.Render(line)
+		case r.Score >= 85:
+			styled = SuccessStyle.Render(line)
+		case r.Score < 65:
+			styled = DimStyle.Render(line)
+		}
+		if i == m.resultCursor {
+			styled = SelectedRow.Render(line)
+		}
+		b.WriteString(prefix + styled)
+		if !compact && sysP50 > 0 && !r.IsSystem && r.P50Latency > 0 {
+			diff := r.P50Latency - sysP50
+			if diff <= -2*time.Millisecond {
+				b.WriteString(" " + SuccessStyle.Render(fmt.Sprintf("(%s faster)", export.FormatDur(-diff))))
+			} else if diff >= 2*time.Millisecond {
+				b.WriteString(" " + WarnStyle.Render(fmt.Sprintf("(+%s)", export.FormatDur(diff))))
+			}
+		}
+		b.WriteString("\n")
+	}
+
+	b.WriteString(BorderStyle.Render(m.renderRecommendation()))
+	b.WriteString("\n\n")
+	b.WriteString(DimStyle.Render("↑/↓ select · Enter details · s sort · n network · a apply guide · c config · r/Space rerun · q quit"))
+	return b.String()
+}
+
+func (m *Model) renderRecommendation() string {
+	if m.rec.Primary == nil {
+		return "Insufficient reachable DNS data for recommendations."
+	}
+	var b strings.Builder
+	p := m.rec.Primary
+	b.WriteString(PrimaryStyle.Render(fmt.Sprintf("★ Primary:   %s (%s)", p.Name, p.TestedTarget)))
+	b.WriteString(fmt.Sprintf("  p50 %s · %.0f%% OK · score %.1f\n", export.FormatDur(p.P50Latency), p.OverallRate, p.Score))
+	if m.rec.Secondary != nil {
+		s := m.rec.Secondary
+		b.WriteString(SecondaryStyle.Render(fmt.Sprintf("◆ Secondary: %s (%s)", s.Name, s.TestedTarget)))
+		b.WriteString(fmt.Sprintf("  p50 %s · %.0f%% OK · [%s]\n", export.FormatDur(s.P50Latency), s.OverallRate, m.rec.Mode))
+	}
+	if m.rec.Note != "" {
+		b.WriteString(WarnStyle.Render("→ " + m.rec.Note))
+	} else if m.rec.Rationale != "" {
+		b.WriteString(DimStyle.Render(m.rec.Rationale))
+	}
+	return b.String()
+}
+
+func (m *Model) detailView() string {
+	if len(m.results) == 0 || m.resultCursor >= len(m.results) {
+		return m.resultsView()
+	}
+	r := m.results[m.resultCursor]
+	var b strings.Builder
+	b.Grow(1536)
+	b.WriteString(m.header())
+	b.WriteString(SubtitleStyle.Render(fmt.Sprintf("%s (%s)", r.Name, r.TestedTarget)))
+	b.WriteString("   ")
+	b.WriteString(DimStyle.Render(fmt.Sprintf("%s · ECS: %s · DNSSEC: %s (AD=%t) · Hijack: %s",
+		strings.ToUpper(string(r.Protocol)), r.SupportsECS, r.DNSSEC, r.DNSSECADFlag, r.Hijack)))
+	if r.HijackDetail != "" {
+		b.WriteString(WarnStyle.Render(" [" + r.HijackDetail + "]"))
+	}
 	b.WriteString("\n")
-	b.WriteString(DimStyle.Render("Press q or Esc to quit"))
+	b.WriteString(fmt.Sprintf("p50 %s · p90 %s · p95 %s · p99 %s · PAR %s · IQR %s · MAD %s\n",
+		export.FormatDur(r.P50Latency), export.FormatDur(r.P90Latency),
+		export.FormatDur(r.P95Latency), export.FormatDur(r.P99Latency),
+		export.FormatDur(r.PARLatency),
+		export.FormatDur(r.JitterIQR), export.FormatDur(r.JitterMAD),
+	))
+	var extras []string
+	if r.ConnectTime > 0 {
+		extras = append(extras, "cold-connect "+export.FormatDur(r.ConnectTime))
+	}
+	if r.ColdNXDomain > 0 {
+		extras = append(extras, "cold-nxdomain "+export.FormatDur(r.ColdNXDomain))
+	}
+	if r.NegCache > 0 {
+		extras = append(extras, "neg-cache "+export.FormatDur(r.NegCache))
+	}
+	if r.TruncatedCount > 0 {
+		extras = append(extras, fmt.Sprintf("TC=1 %d", r.TruncatedCount))
+	}
+	if r.FilterInfo != nil {
+		extras = append(extras, fmt.Sprintf("filter=%s (%d/%d)", r.FilterInfo.Classification, r.FilterInfo.Blocked, r.FilterInfo.Tested))
+	}
+	if r.LowConfidence {
+		extras = append(extras, fmt.Sprintf("low-confidence (n=%d<30)", r.Attempts))
+	}
+	if len(extras) > 0 {
+		b.WriteString(DimStyle.Render(strings.Join(extras, " · ")) + "\n")
+	}
+	b.WriteString("\n")
+
+	b.WriteString(TableHeader.Render(fmt.Sprintf("%-20s %9s %9s %6s %7s %-24s", "Domain", "p50", "p95", "OK%", "TTL", "Sample IPs")))
+	b.WriteString("\n")
+	b.WriteString(DimStyle.Render(strings.Repeat("─", 80)))
+	b.WriteString("\n")
+	for _, d := range r.Domains {
+		ips := strings.Join(d.SampleIPs, ", ")
+		if len(ips) > 24 {
+			ips = ips[:23] + "…"
+		}
+		if ips == "" {
+			ips = "-"
+		}
+		b.WriteString(fmt.Sprintf("%-20s %9s %9s %5.0f%% %6ds %-24s\n",
+			truncStr(d.Domain, 20),
+			export.FormatDur(d.P50Latency),
+			export.FormatDur(d.P95Latency),
+			d.SuccessRate,
+			d.MinTTL,
+			ips,
+		))
+	}
+	b.WriteString("\n")
+	b.WriteString(DimStyle.Render("Esc / Enter back to results · a apply guide · r rerun · q quit"))
+	return b.String()
+}
+
+func (m *Model) applyGuideView() string {
+	var b strings.Builder
+	b.WriteString(m.header())
+	b.WriteString(SubtitleStyle.Render("Safe DNS Apply Commands"))
+	b.WriteString("\n\n")
+	b.WriteString(BorderStyle.Render(export.OSApplyGuide(m.rec)))
+	b.WriteString("\n\n")
+	b.WriteString(DimStyle.Render("ResolveBench never modifies your OS DNS automatically. · Esc / Enter back · q quit"))
+	return b.String()
+}
+
+func (m *Model) networkView() string {
+	var b strings.Builder
+	b.WriteString(m.header())
+	b.WriteString(SubtitleStyle.Render("TCP Reachability Tests (Parallel)"))
+	b.WriteString("\n\n")
+	b.WriteString(TableHeader.Render(fmt.Sprintf("%-3s %-18s %-6s %10s %14s", "#", "Target", "Port", "Latency", "Status")))
+	b.WriteString("\n")
+	b.WriteString(DimStyle.Render(strings.Repeat("─", 56)))
+	b.WriteString("\n")
+
+	for i, r := range m.networkRezs {
+		status := "✓ reachable"
+		style := SuccessStyle
+		if !r.Reachable {
+			status = "✗ unreachable"
+			style = ErrorStyle
+		}
+		line := fmt.Sprintf("%-3s %-18s %-6s %10s %14s",
+			fmt.Sprintf("%d.", i+1), r.Target, r.Port, export.FormatDur(r.Latency), status)
+		b.WriteString(style.Render(line))
+		b.WriteString("\n")
+	}
+
+	b.WriteString(BorderStyle.Render(m.renderRecommendation()))
+	b.WriteString("\n\n")
+	b.WriteString(DimStyle.Render("Esc / Enter back to results · a apply guide · c config · r rerun · q quit"))
 	return b.String()
 }
 
 func progressBar(current, total, width int) string {
-	if total == 0 {
+	if total <= 0 {
 		return ""
 	}
 	if current < 0 {
@@ -97,121 +409,39 @@ func progressBar(current, total, width int) string {
 	if filled > width {
 		filled = width
 	}
-	bar := strings.Repeat("█", filled) + strings.Repeat("░", width-filled)
-	return HighlightStyle.Render(bar)
+	return TitleStyle.Render(strings.Repeat("█", filled)) + DimStyle.Render(strings.Repeat("░", width-filled))
 }
 
-func (m *Model) resultsView() string {
-	tfmt := "%-2s %-14s %10s %10s %10s %8s %5s"
-	var b strings.Builder
-	b.WriteString(resolveBenchArt)
-	b.WriteString("\n")
-	b.WriteString(SubtitleStyle.Render("DNS Benchmark Results"))
-	b.WriteString("\n\n")
-
-	b.WriteString(TableHeader.Render(fmt.Sprintf(tfmt,
-		"#", "Provider", "Avg", "Min", "Max", "Success", "Score",
-	)))
-	b.WriteString("\n")
-	b.WriteString(DimStyle.Render(strings.Repeat("─", 65)))
-	b.WriteString("\n")
-
-	for i, r := range m.results {
-		line := fmt.Sprintf(tfmt,
-			fmt.Sprintf("%d.", i+1),
-			r.Name,
-			formatDur(r.AvgLatency),
-			formatDur(r.MinLatency),
-			formatDur(r.MaxLatency),
-			fmt.Sprintf("%.0f%%", r.OverallRate),
-			fmt.Sprintf("%.1f", r.Score),
-		)
-		switch {
-		case r.Score >= 80:
-			b.WriteString(SuccessStyle.Render(line))
-		case r.Score >= 60:
-			b.WriteString(line)
-		default:
-			b.WriteString(DimStyle.Render(line))
-		}
-		b.WriteString("\n")
+func inlineBar(val, maxVal float64, width int) string {
+	if maxVal <= 0 || val <= 0 {
+		return DimStyle.Render(strings.Repeat("░", width))
 	}
-
-	b.WriteString("\n")
-	b.WriteString(BorderStyle.Render(m.recommendationView()))
-	b.WriteString("\n\n")
-	b.WriteString(DimStyle.Render("Enter — Network Tests  ·  Space — Restart Now  ·  q — Quit"))
-	return b.String()
+	filled := int((val / maxVal) * float64(width))
+	if filled > width {
+		filled = width
+	}
+	if filled < 1 {
+		filled = 1
+	}
+	return TitleStyle.Render(strings.Repeat("█", filled)) + DimStyle.Render(strings.Repeat("░", width-filled))
 }
 
-func (m *Model) recommendationView() string {
-	return m.renderRecommendation()
+func shortDNSSEC(s models.DNSSECStatus) string {
+	switch s {
+	case models.DNSSECValidating:
+		return "valid"
+	case models.DNSSECUnvalidated:
+		return "NO!"
+	case models.DNSSECInconclusive:
+		return "?"
+	default:
+		return "-"
+	}
 }
 
-func (m *Model) renderRecommendation() string {
-	if len(m.results) < 2 {
-		return "Insufficient data for recommendations"
+func truncStr(s string, max int) string {
+	if len(s) <= max {
+		return s
 	}
-
-	var b strings.Builder
-	primary := m.results[0]
-	secondary := m.results[1]
-
-	b.WriteString(PrimaryStyle.Render(fmt.Sprintf("  ★ Primary DNS:   %s (%s)", primary.Name, primary.PrimaryDNS)))
-	b.WriteString("\n")
-	b.WriteString(fmt.Sprintf("     Use Case: %s\n", DimStyle.Render(primary.UseCase)))
-	b.WriteString(fmt.Sprintf("     Latency:  %s  |  Success: %.0f%%\n",
-		formatDur(primary.AvgLatency), primary.OverallRate))
-
-	b.WriteString("\n")
-	b.WriteString(SecondaryStyle.Render(fmt.Sprintf("  ◆ Secondary DNS: %s (%s)", secondary.Name, secondary.SecondaryDNS)))
-	b.WriteString("\n")
-	b.WriteString(fmt.Sprintf("     Use Case: %s\n", DimStyle.Render(secondary.UseCase)))
-	b.WriteString(fmt.Sprintf("     Latency:  %s  |  Success: %.0f%%",
-		formatDur(secondary.AvgLatency), secondary.OverallRate))
-
-	return b.String()
-}
-
-func (m *Model) networkView() string {
-	tfmt := "%-3s %-18s %12s %14s"
-	sep := strings.Repeat("─", 50)
-	var b strings.Builder
-	b.WriteString(resolveBenchArt)
-	b.WriteString("\n")
-	b.WriteString(SubtitleStyle.Render("Network Latency Tests"))
-	b.WriteString("\n\n")
-
-	b.WriteString(TableHeader.Render(fmt.Sprintf(tfmt,
-		"#", "Target", "Latency", "Status",
-	)))
-	b.WriteString("\n")
-	b.WriteString(DimStyle.Render(sep))
-	b.WriteString("\n")
-
-	for i, r := range m.networkRezs {
-		rank := fmt.Sprintf("%d.", i+1)
-		status := "✓ reachable"
-		style := SuccessStyle
-		if !r.Reachable {
-			status = "✗ unreachable"
-			style = ErrorStyle
-		}
-		latency := formatDur(r.Latency)
-		if !r.Reachable {
-			latency = "-"
-		}
-		line := fmt.Sprintf(tfmt, rank, r.Target, latency, status)
-		b.WriteString(style.Render(line))
-		b.WriteString("\n")
-	}
-
-	if len(m.results) >= 2 {
-		b.WriteString("\n")
-		b.WriteString(BorderStyle.Render(m.renderRecommendation()))
-	}
-
-	b.WriteString("\n\n")
-	b.WriteString(DimStyle.Render("Enter — Back to Results  ·  Space — Restart Now  ·  q — Quit"))
-	return b.String()
+	return s[:max-1] + "…"
 }

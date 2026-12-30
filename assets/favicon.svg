@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fv-g" gradientUnits="userSpaceOnUse" x1="-26" y1="0" x2="26" y2="0">
+      <stop offset="0%" stop-color="#7c7cff"/>
+      <stop offset="50%" stop-color="#5fffff"/>
+      <stop offset="100%" stop-color="#00d787"/>
+    </linearGradient>
+    <radialGradient id="fv-bg" cx="0.5" cy="0.5" r="0.65">
+      <stop offset="0%" stop-color="#111c30"/>
+      <stop offset="100%" stop-color="#06090f"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#fv-bg)"/>
+  <g transform="translate(32,32)">
+    <path d="M 3,-3.5 C 12,-6 20,-4 26,0 C 20,4 12,6 3,3.5 Z" fill="url(#fv-g)"/>
+    <path d="M -3,-3.5 C -12,-6 -20,-4 -26,0 C -20,4 -12,6 -3,3.5 Z" fill="url(#fv-g)"/>
+    <path d="M 4,-5 C 10,-13 17,-18 24,-18 C 18,-13 11,-8 6,-2 Z" fill="url(#fv-g)" opacity="0.88"/>
+    <path d="M 4,5 C 10,13 17,18 24,18 C 18,13 11,8 6,2 Z" fill="url(#fv-g)" opacity="0.88"/>
+    <path d="M -4,-5 C -10,-13 -17,-18 -24,-18 C -18,-13 -11,-8 -6,-2 Z" fill="url(#fv-g)" opacity="0.88"/>
+    <path d="M -4,5 C -10,13 -17,18 -24,18 C -18,13 -11,8 -6,2 Z" fill="url(#fv-g)" opacity="0.88"/>
+    <path d="M 0,-21 L 2.5,-7 L 7,0 L 2.5,7 L 0,21 L -2.5,7 L -7,0 L -2.5,-7 Z" fill="url(#fv-g)"/>
+    <path d="M 0,-8 L 4,0 L 0,8 L -4,0 Z" fill="#06090f"/>
+    <path d="M 0,-4 L 2.2,0 L 0,4 L -2.2,0 Z" fill="#00f0a0"/>
+  </g>
+</svg>
