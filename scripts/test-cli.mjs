@@ -11,23 +11,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const CLI = path.join(ROOT, "cli.js");
 
-function makeDummyBin(scriptBody) {
+function makeDummyScript(scriptBody) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rb-cli-test-"));
-  const file = path.join(dir, process.platform === "win32" ? "dummy.cmd" : "dummy.sh");
+  const file = path.join(dir, "dummy.js");
   fs.writeFileSync(file, scriptBody);
-  if (process.platform !== "win32") fs.chmodSync(file, 0o755);
   return { dir, file };
 }
 
 test("cli.js forwards args and stdout via RESOLVEBENCH_BINARY", () => {
-  const body =
-    process.platform === "win32"
-      ? "@echo off\r\necho args:%*\r\n"
-      : "#!/usr/bin/env sh\necho \"args:$*\"\n";
-  const { dir, file } = makeDummyBin(body);
+  const { dir, file } = makeDummyScript("console.log(`args:${process.argv.slice(2).join(' ')}`);\n");
   try {
-    const res = spawnSync(process.execPath, [CLI, "version", "--flag"], {
-      env: { ...process.env, RESOLVEBENCH_BINARY: file },
+    const res = spawnSync(process.execPath, [CLI, file, "version", "--flag"], {
+      env: { ...process.env, RESOLVEBENCH_BINARY: process.execPath },
       encoding: "utf8",
     });
     assert.equal(res.status, 0);
@@ -38,11 +33,10 @@ test("cli.js forwards args and stdout via RESOLVEBENCH_BINARY", () => {
 });
 
 test("cli.js propagates non-zero exit code", () => {
-  const body = process.platform === "win32" ? "@echo off\r\nexit /b 42\r\n" : "#!/usr/bin/env sh\nexit 42\n";
-  const { dir, file } = makeDummyBin(body);
+  const { dir, file } = makeDummyScript("process.exit(42);\n");
   try {
-    const res = spawnSync(process.execPath, [CLI], {
-      env: { ...process.env, RESOLVEBENCH_BINARY: file },
+    const res = spawnSync(process.execPath, [CLI, file], {
+      env: { ...process.env, RESOLVEBENCH_BINARY: process.execPath },
       encoding: "utf8",
     });
     assert.equal(res.status, 42);
@@ -68,10 +62,10 @@ test("cli.js reports missing binary cleanly with exit 1", () => {
 
 if (process.platform !== "win32") {
   test("cli.js forwards SIGTERM to child process", async () => {
-    const { dir, file } = makeDummyBin("#!/usr/bin/env sh\ntrap 'kill $p 2>/dev/null; exit 143' TERM\nsleep 10 &\np=$!\nwait $p\n");
+    const { dir, file } = makeDummyScript("process.on('SIGTERM', () => process.exit(143));\nsetTimeout(() => {}, 10_000);\n");
     try {
-      const child = spawn(process.execPath, [CLI], {
-        env: { ...process.env, RESOLVEBENCH_BINARY: file },
+      const child = spawn(process.execPath, [CLI, file], {
+        env: { ...process.env, RESOLVEBENCH_BINARY: process.execPath },
         stdio: "ignore",
       });
       await new Promise((r) => setTimeout(r, 120));
